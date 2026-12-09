@@ -36,7 +36,7 @@ export function UpdateBanner() {
           {state.status === "available" && (
             <>
               <span className="font-medium">
-                A new version of Cekcok Office Writer is available.
+                A new version of Cekcok Office is available.
               </span>
               {snippet && (
                 <span className="ml-1.5 opacity-75">— {snippet}</span>

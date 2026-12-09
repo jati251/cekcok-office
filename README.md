@@ -1,25 +1,39 @@
-# Cekcok Office Writer
+# Cekcok Office
 
-A fast, minimalist, offline-first native desktop word processor built with **Tauri v2**, **Rust**, **React 19**, **TipTap**, and **Tailwind CSS v4**.
+A fast, minimalist, offline-first native desktop office suite built with **Tauri v2**, **Rust**, **React 19**, **TipTap**, **SheetJS**, **PptxGenJS**, and **Tailwind CSS v4**.
 
-Designed to combine the document fidelity of **Microsoft Word** with the clean, effortless flow of **Google Docs**—in a ~15 MB native binary with zero subscriptions, zero telemetry, and instant startup.
+Unifies **Writer** (Documents), **Sheets** (Spreadsheets), and **Slides** (Presentations) behind a sleek **Home Dashboard** and cross-app **Multi-Tab Workspace**—in a lightweight native binary with zero subscriptions, zero telemetry, and instant startup.
 
-- **Website & Downloads:** [https://writer.cekcok.my.id](https://writer.cekcok.my.id)
-- **Releases:** [GitHub Releases](https://github.com/jati251/cekcok-office-writer/releases/latest)
+- **Website & Downloads:** [https://office.cekcok.my.id](https://office.cekcok.my.id)
+- **Releases:** [GitHub Releases](https://github.com/jati251/cekcok-office/releases/latest)
 
 ---
 
 ## Features
 
-- **Page & Pageless Modes** — Switch between print-accurate A4/Letter/Legal page layouts (with margins, headers, footers, and zoom) and a fluid pageless drafting canvas.
-- **Native `.docx` Import & Export** — Open and save Microsoft Word (`.docx`) files directly on disk, plus Markdown (`.md`), HTML, Plain Text, and clean Print-to-PDF.
-- **Rich Document Editing** — Headings, fonts, sizes, text/highlight colors, alignment, line spacing, nested lists, task checklists, tables (merge/split/header rows), images, links, callouts, and syntax-highlighted code blocks.
-- **Live Document Outline** — Auto-synced heading tree sidebar for one-click navigation across long documents, plus live word, character, and reading-time counts.
-- **Inline Comments & Version History** — Attach threaded review comments to text selections and restore earlier local document snapshots at any time.
-- **Starter Templates** — Ready-to-use templates for Product Specs, Meeting Notes, Resumes, Project Proposals, and Technical Reports.
-- **Slash Commands (`/`) & Find/Replace** — Insert blocks without touching the mouse and search/replace with match highlighting.
-- **Multi-Tab Workspace & Focus Mode** — Work on multiple documents in native tabs, toggle distraction-free Focus Mode, and switch smoothly between Light and Dark themes.
-- **Built-in Signed Auto-Updater** — Cryptographically verified updates via `@tauri-apps/plugin-updater`.
+### Unified Super-App Shell & Home Dashboard
+- **Home Dashboard** — Quick-launch hero cards for Writer, Sheets, and Slides, unified recent files with pin/filter controls, and an all-in-one template gallery.
+- **Cross-App Multi-Tab Bar** — Open documents, spreadsheets, and presentations side by side in color-coded tabs with dirty indicators and instant switching.
+- **Universal File Opener** — Open `.ckdoc`, `.docx`, `.md`, `.html`, `.txt`, `.cksheet`, `.xlsx`, `.csv`, and `.ckdeck` files from one dialog and route automatically to the right app.
+- **Light, Sepia & Dark Themes** — Consistent minimalist styling across all 3 apps.
+
+### Writer (Documents)
+- **Page & Pageless Modes** — Print-accurate A4/Letter/Legal layouts (margins, headers, footers, zoom) or fluid pageless drafting.
+- **Native `.docx` Import & Export** — Open and save Microsoft Word (`.docx`), Markdown (`.md`), HTML, Plain Text, `.ckdoc`, and Print-to-PDF.
+- **Rich Editing & Review** — Slash commands (`/`), tables, checklists, syntax-highlighted code blocks, live document outline, inline comments, version snapshots, Find & Replace, and Focus Mode.
+
+### Sheets (Spreadsheets)
+- **Formula Engine** — Live recursive formula evaluator with cycle detection (`SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `IF`, `ROUND`, `MEDIAN`, `CONCAT`, etc.) and cell/range references (`A1:B10`).
+- **Interactive Grid & Charts** — Resizable columns, freeze header rows, multi-sheet workbooks, number/currency formatting (`Rp IDR`, `$ USD`, `%`), sorting, TSV copy/paste, and SVG Bar/Line/Donut charts.
+- **`.xlsx`, `.csv` & `.cksheet` I/O** — Open and export Excel workbooks, CSV spreadsheets, and native `.cksheet` files.
+
+### Slides (Presentations)
+- **16:9 Interactive Canvas** — Drag, resize, layer, and style text boxes, shapes, and images on a responsive `960x540` stage with speaker notes and filmstrip navigation.
+- **Curated Themes & Presenter Mode** — 5 built-in presentation themes, slide transitions (`None`, `Fade`, `Slide`), and fullscreen keyboard-driven presentation mode.
+- **`.pptx` & `.ckdeck` Export** — Export real PowerPoint (`.pptx`) decks via `PptxGenJS` or save native `.ckdeck` files.
+
+### Built-in Signed Auto-Updater
+- Cryptographically verified in-app updates via `@tauri-apps/plugin-updater` from `office-latest.json` (MinIO CDN) with GitHub Releases fallback.
 
 ---
 
@@ -28,77 +42,47 @@ Designed to combine the document fidelity of **Microsoft Word** with the clean, 
 ### macOS (Apple Silicon & Intel)
 
 ```bash
-curl -fsSL https://writer.cekcok.my.id/install.sh | sh
+curl -fsSL https://office.cekcok.my.id/install.sh | sh
 ```
 
 ### Windows 10/11 (PowerShell)
 
 ```powershell
-irm https://writer.cekcok.my.id/install.ps1 | iex
+irm https://office.cekcok.my.id/install.ps1 | iex
 ```
 
-Or download `.dmg`, `.exe`, or `.msi` installers directly from [writer.cekcok.my.id](https://writer.cekcok.my.id).
+Or download `.dmg`, `.exe`, or `.msi` installers directly from [office.cekcok.my.id](https://office.cekcok.my.id).
 
 ---
 
 ## Architecture
 
-Cekcok Office Writer follows a **feature-driven (vertical slice)** frontend architecture backed by a lightweight Rust/Tauri v2 core:
+Cekcok Office follows a **feature-driven (vertical slice)** frontend architecture backed by a lightweight Rust/Tauri v2 core:
 
 ```text
-cekcok-office-writer/
+cekcok-office/
 ├── src/
-│   ├── app/                  # Root layout, window chrome, workspace shell
+│   ├── app/                  # Unified super-app shell, global tab bar, keyboard & menu routing
 │   ├── components/           # Shared domain-agnostic UI primitives (Radix + Tailwind)
-│   ├── config/               # App constants & defaults
-│   ├── hooks/                # Shared reusable React hooks
-│   ├── lib/                  # TipTap setup & third-party wrappers
-│   ├── stores/               # Global Zustand stores (tabs, theme, layout state)
-│   ├── types/                # Shared TypeScript interfaces
-│   ├── utils/                # Pure formatting & conversion helpers
+│   ├── stores/               # Global Zustand stores (useOfficeStore, useWorkspaceStore)
+│   ├── types/                # Shared TypeScript interfaces (office.ts, document.ts)
 │   └── features/             # Vertical feature slices
-│       ├── editor/           # Rich text canvas, toolbar, slash commands, Page/Pageless
-│       ├── files/            # Open/save dialogs, .docx/.md/.html/PDF import & export
+│       ├── dashboard/        # Home Dashboard (launcher, recent files, unified templates)
+│       ├── editor/           # Writer rich text canvas, toolbar, slash commands, Page/Pageless
+│       ├── sheets/           # Spreadsheets engine, formula evaluator, charts, .xlsx/.csv I/O
+│       ├── slides/           # 16:9 presentation canvas, inspector, presenter mode, .pptx export
+│       ├── files/            # Universal office file opener & Writer import/export
 │       ├── outline/          # Live heading tree & document statistics
 │       ├── comments/         # Inline annotations & comment threads
 │       ├── history/          # Local version snapshots & restore
 │       ├── find-replace/     # Search & replace bar
-│       ├── templates/        # Starter document template gallery
+│       ├── templates/        # Writer starter templates
 │       └── updater/          # Signed Tauri auto-updater UI
 ├── src-tauri/                # Rust backend, native menus, filesystem & updater plugins
 ├── scripts/                  # Release staging, manifest merging, local MinIO deploy
 ├── docs/DEPLOYMENT.md        # Build, signing, CI/CD & landing deployment guide
 └── .github/workflows/        # CI & multi-platform Release workflows
 ```
-
-### Tech Stack
-
-| Layer | Technology |
-| :--- | :--- |
-| Desktop Runtime | Tauri v2 + Rust |
-| UI Framework | React 19 + TypeScript (strict) |
-| Rich Text Engine | TipTap / ProseMirror |
-| Styling | Tailwind CSS v4 + Radix UI Primitives + Lucide Icons |
-| State Management | Zustand |
-| Document Formats | `docx`, `mammoth`, `marked`, `turndown` |
-
----
-
-## Keyboard Shortcuts
-
-| Action | macOS | Windows |
-| :--- | :--- | :--- |
-| New Document | `Cmd + N` | `Ctrl + N` |
-| Open File | `Cmd + O` | `Ctrl + O` |
-| Save | `Cmd + S` | `Ctrl + S` |
-| Save As | `Cmd + Shift + S` | `Ctrl + Shift + S` |
-| Print / Export PDF | `Cmd + P` | `Ctrl + P` |
-| Find & Replace | `Cmd + F` | `Ctrl + F` |
-| Undo / Redo | `Cmd + Z` / `Cmd + Shift + Z` | `Ctrl + Z` / `Ctrl + Y` |
-| Bold / Italic / Underline | `Cmd + B` / `Cmd + I` / `Cmd + U` | `Ctrl + B` / `Ctrl + I` / `Ctrl + U` |
-| Insert Slash Command | `/` | `/` |
-| Toggle Focus Mode | `Cmd + Shift + F` | `Ctrl + Shift + F` |
-| Close Active Tab | `Cmd + W` | `Ctrl + W` |
 
 ---
 
@@ -114,7 +98,10 @@ pnpm tauri dev
 # 3. Type-check and build production frontend
 pnpm run build
 
-# 4. Build native desktop installers
+# 4. Run Rust tests
+(cd src-tauri && cargo test)
+
+# 5. Build native desktop installers
 pnpm tauri build
 ```
 

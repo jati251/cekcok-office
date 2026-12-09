@@ -1,6 +1,6 @@
-# Deployment Guide — Cekcok Office Writer
+# Deployment Guide — Cekcok Office
 
-This guide covers local development builds, cryptographic updater key generation, automated cross-platform CI/CD releases (macOS Apple Silicon, macOS Intel, Windows x64), MinIO S3 publishing, and landing page deployment (`writer.cekcok.my.id`).
+This guide covers local development builds, cryptographic updater key generation, automated cross-platform CI/CD releases (macOS Apple Silicon, macOS Intel, Windows x64), MinIO S3 publishing, and landing page deployment (`office.cekcok.my.id`).
 
 ---
 
@@ -49,7 +49,7 @@ Generated bundles are placed under `src-tauri/target/<target>/release/bundle/`:
 
 ## 2. Updater Signing Keys & GitHub Secrets
 
-Cekcok Office Writer uses `@tauri-apps/plugin-updater` with Ed25519 signature verification so in-app updates cannot be tampered with.
+Cekcok Office uses `@tauri-apps/plugin-updater` with Ed25519 signature verification so in-app updates cannot be tampered with.
 
 ### Generate a Signing Keypair
 
@@ -63,7 +63,7 @@ This creates two files:
 
 ### Configure GitHub Repository Secrets
 
-In **GitHub → Settings → Secrets and variables → Actions** (`jati251/cekcok-office-writer`), add:
+In **GitHub → Settings → Secrets and variables → Actions** (`jati251/cekcok-office`), add:
 
 | Secret Name | Required | Description |
 | :--- | :--- | :--- |
@@ -83,12 +83,12 @@ The release pipeline is defined in [`.github/workflows/release.yml`](../.github/
 
 ### Triggering a Release
 
-1. Bump the version in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` (e.g. `0.1.0`).
+1. Bump the version in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` (e.g. `0.2.0`).
 2. Commit the version bump and push a matching `v*` tag:
 
 ```bash
-git commit -am "chore(release): v0.1.0"
-git tag v0.1.0
+git commit -am "chore(release): v0.2.0"
+git tag v0.2.0
 git push origin main --tags
 ```
 
@@ -104,24 +104,24 @@ git push origin main --tags
 
 2. **Unified Publish (`publish` job)**:
    - Merges all platform fragments via `scripts/release/merge-manifest.mjs` into:
-     - `writer-latest.json` (pointing to `https://releases.cekcok.my.id/cekcok-releases`)
+     - `office-latest.json` (pointing to `https://releases.cekcok.my.id/cekcok-releases`)
      - `latest.json` (GitHub Releases fallback manifest)
-   - Uploads all versioned and alias binaries to MinIO S3 bucket `cekcok-releases`, followed by an atomic upload of `writer-latest.json` with `Cache-Control: no-cache, no-store, must-revalidate`.
+   - Uploads all versioned and alias binaries to MinIO S3 bucket `cekcok-releases`, followed by an atomic upload of `office-latest.json` with `Cache-Control: no-cache, no-store, must-revalidate`.
    - Publishes a unified GitHub Release for the tag with all versioned installers and `latest.json`.
 
 ### Published Artifact Naming
 
 | Platform | Alias (MinIO CDN) | Versioned (MinIO & GitHub Release) |
 | :--- | :--- | :--- |
-| macOS Apple Silicon | `CekcokOfficeWriter-macos-arm64.dmg` | `CekcokOfficeWriter-v<ver>-macos-arm64.dmg` |
-| macOS Intel | `CekcokOfficeWriter-macos-x64.dmg` | `CekcokOfficeWriter-v<ver>-macos-x64.dmg` |
-| Windows x64 (NSIS) | `CekcokOfficeWriter-windows-x64-setup.exe` | `CekcokOfficeWriter-v<ver>-windows-x64-setup.exe` |
-| Windows x64 (MSI) | `CekcokOfficeWriter-windows-x64.msi` | `CekcokOfficeWriter-v<ver>-windows-x64.msi` |
-| Updater Manifest | `writer-latest.json` | `latest.json` (GitHub Release) |
+| macOS Apple Silicon | `CekcokOffice-macos-arm64.dmg` | `CekcokOffice-v<ver>-macos-arm64.dmg` |
+| macOS Intel | `CekcokOffice-macos-x64.dmg` | `CekcokOffice-v<ver>-macos-x64.dmg` |
+| Windows x64 (NSIS) | `CekcokOffice-windows-x64-setup.exe` | `CekcokOffice-v<ver>-windows-x64-setup.exe` |
+| Windows x64 (MSI) | `CekcokOffice-windows-x64.msi` | `CekcokOffice-v<ver>-windows-x64.msi` |
+| Updater Manifest | `office-latest.json` | `latest.json` (GitHub Release) |
 
 ### Local MinIO Deployment (Optional)
 
-To build and publish the current OS directly to MinIO from your workstation (while preserving other OS entries in `writer-latest.json`):
+To build and publish the current OS directly to MinIO from your workstation (while preserving other OS entries in `office-latest.json`):
 
 ```bash
 pnpm run deploy:minio
@@ -133,23 +133,23 @@ The script automatically loads `~/.tauri/cekcok-office-writer.key` and uses eith
 
 ---
 
-## 4. Landing Page Deployment (`writer.cekcok.my.id`)
+## 4. Landing Page Deployment (`office.cekcok.my.id`)
 
 The landing page lives in the unified [`cekcok-landing-apps`](../cekcok-landing-apps) repository alongside `draw`, `ide`, `kroma`, and `sikat`.
 
 ### Architecture
 
-- **Site entry**: `sites/writer/index.html` + `sites/writer/public/` (`logo.svg`, `install.sh`, `install.ps1`, `robots.txt`, `sitemap.xml`).
-- **React application**: `src/features/writer/` (reads live release metadata from `https://releases.cekcok.my.id/cekcok-releases/writer-latest.json` with GitHub Releases fallback).
-- **Single-Pod Nginx**: `nginx/default.conf` routes `server_name writer.cekcok.my.id` to `/usr/share/nginx/html/writer`.
-- **Kubernetes Ingress**: `k8s/ingress.yaml` maps `writer.cekcok.my.id` → service `cekcok-landing-apps:80`.
+- **Site entry**: `sites/office/index.html` + `sites/office/public/` (`logo.svg`, `install.sh`, `install.ps1`, `robots.txt`, `sitemap.xml`).
+- **React application**: `src/features/office/` (reads live release metadata from `https://releases.cekcok.my.id/cekcok-releases/office-latest.json` with GitHub Releases fallback).
+- **Single-Pod Nginx**: `nginx/default.conf` routes `server_name office.cekcok.my.id` to `/usr/share/nginx/html/office`.
+- **Kubernetes Ingress**: `k8s/ingress.yaml` maps `office.cekcok.my.id` → service `cekcok-landing-apps:80`.
 
 ### Local Preview & Verification
 
 ```bash
 cd ../cekcok-landing-apps
-pnpm dev:writer      # http://localhost:5175
-pnpm build:writer    # outputs dist/writer
+pnpm dev:office      # http://localhost:5175
+pnpm build:office    # outputs dist/office
 pnpm build           # type-checks and builds all 5 landing sites
 ```
 
@@ -160,9 +160,9 @@ pnpm build           # type-checks and builds all 5 landing sites
    - Builds the multi-stage Docker image (`node:22-alpine` → `nginx:alpine`) containing all 5 sites.
    - Pushes `ghcr.io/jati251/cekcok-landing-apps:<sha>` and `:latest`.
    - Updates `apps/cekcok-landing-apps/deploy.yaml` in `jati251/homelab-gitops` for ArgoCD / Flux reconciliation.
-   - Ensures the Cloudflare Tunnel CNAME record for `writer.cekcok.my.id` exists and is proxied.
+   - Ensures the Cloudflare Tunnel CNAME record for `office.cekcok.my.id` exists and is proxied.
 3. Verify live endpoints after rollout:
-   - `https://writer.cekcok.my.id/`
-   - `https://writer.cekcok.my.id/install.sh`
-   - `https://writer.cekcok.my.id/install.ps1`
-   - `https://releases.cekcok.my.id/cekcok-releases/writer-latest.json`
+   - `https://office.cekcok.my.id/`
+   - `https://office.cekcok.my.id/install.sh`
+   - `https://office.cekcok.my.id/install.ps1`
+   - `https://releases.cekcok.my.id/cekcok-releases/office-latest.json`

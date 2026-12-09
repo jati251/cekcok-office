@@ -111,14 +111,14 @@ function main() {
 
     const dmgFile = allFiles.find((f) => f.toLowerCase().endsWith(".dmg"));
     if (dmgFile) {
-      const versionedDmg = `CekcokOfficeWriter-v${version}-${platform}.dmg`;
+      const versionedDmg = `CekcokOffice-v${version}-${platform}.dmg`;
       const dmgAliases = isArm64
         ? [
-            `CekcokOfficeWriter-${platform}.dmg`,
-            "CekcokOfficeWriter-macos.dmg",
-            "CekcokOfficeWriter.dmg",
+            `CekcokOffice-${platform}.dmg`,
+            "CekcokOffice-macos.dmg",
+            "CekcokOffice.dmg",
           ]
-        : [`CekcokOfficeWriter-${platform}.dmg`];
+        : [`CekcokOffice-${platform}.dmg`];
 
       stageArtifactWithAliases(dmgFile, versionedDir, aliasDir, versionedDmg, dmgAliases);
       trackVersioned(versionedDmg);
@@ -130,10 +130,10 @@ function main() {
 
     const updaterFile = allFiles.find((f) => f.toLowerCase().endsWith(".app.tar.gz"));
     if (updaterFile) {
-      const versionedUpdater = `CekcokOfficeWriter-v${version}-${platform}.app.tar.gz`;
+      const versionedUpdater = `CekcokOffice-v${version}-${platform}.app.tar.gz`;
       const updaterAliases = isArm64
-        ? [`CekcokOfficeWriter-${platform}.app.tar.gz`, "CekcokOfficeWriter.app.tar.gz"]
-        : [`CekcokOfficeWriter-${platform}.app.tar.gz`];
+        ? [`CekcokOffice-${platform}.app.tar.gz`, "CekcokOffice.app.tar.gz"]
+        : [`CekcokOffice-${platform}.app.tar.gz`];
 
       stageArtifactWithAliases(
         updaterFile,
@@ -187,12 +187,12 @@ function main() {
     );
 
     if (nsisExe) {
-      const versionedExe = `CekcokOfficeWriter-v${version}-windows-x64-setup.exe`;
+      const versionedExe = `CekcokOffice-v${version}-windows-x64-setup.exe`;
       const exeAliases = [
-        "CekcokOfficeWriter-windows-x64-setup.exe",
-        "CekcokOfficeWriter-windows.exe",
-        "CekcokOfficeWriter-setup.exe",
-        "CekcokOfficeWriter.exe",
+        "CekcokOffice-windows-x64-setup.exe",
+        "CekcokOffice-windows.exe",
+        "CekcokOffice-setup.exe",
+        "CekcokOffice.exe",
       ];
       stageArtifactWithAliases(nsisExe, versionedDir, aliasDir, versionedExe, exeAliases);
       trackVersioned(versionedExe);
@@ -224,7 +224,7 @@ function main() {
     }
 
     if (!fragment.platforms["windows-x86_64-nsis"] && nsisZip) {
-      const versionedZip = `CekcokOfficeWriter-v${version}-windows-x64.nsis.zip`;
+      const versionedZip = `CekcokOffice-v${version}-windows-x64.nsis.zip`;
       const sig = readSignatureIfExists(nsisZip);
       if (sig) {
         copyInto(nsisZip, versionedDir, versionedZip);
@@ -243,8 +243,8 @@ function main() {
     }
 
     if (msiFile) {
-      const versionedMsi = `CekcokOfficeWriter-v${version}-windows-x64.msi`;
-      const msiAliases = ["CekcokOfficeWriter-windows-x64.msi"];
+      const versionedMsi = `CekcokOffice-v${version}-windows-x64.msi`;
+      const msiAliases = ["CekcokOffice-windows-x64.msi"];
       stageArtifactWithAliases(msiFile, versionedDir, aliasDir, versionedMsi, msiAliases);
       trackVersioned(versionedMsi);
       msiAliases.forEach(trackAlias);
@@ -277,7 +277,7 @@ function main() {
     }
 
     if (!fragment.platforms["windows-x86_64-msi"] && msiZip) {
-      const versionedMsiZip = `CekcokOfficeWriter-v${version}-windows-x64.msi.zip`;
+      const versionedMsiZip = `CekcokOffice-v${version}-windows-x64.msi.zip`;
       const sig = readSignatureIfExists(msiZip);
       if (sig) {
         copyInto(msiZip, versionedDir, versionedMsiZip);

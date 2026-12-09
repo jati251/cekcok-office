@@ -2,22 +2,23 @@ import { listen } from "@tauri-apps/api/event";
 import type { Editor } from "@tiptap/react";
 import { Minimize2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { OfficeTabBar } from "@/app/components/OfficeTabBar";
 import { TooltipProvider } from "@/components/ui";
 import { CommentsPanel } from "@/features/comments";
+import { HomeDashboard } from "@/features/dashboard";
 import {
   DocumentStatsModal,
   EditorCanvas,
   EditorToolbar,
   StatusBar,
-  TabBar,
   TopBar,
   computeDocumentStats,
   type FormatPainterMarks,
 } from "@/features/editor";
 import {
   insertImageFromDisk,
-  openDocumentFromDisk,
-  openRecentDocument,
+  openAnyOfficeFile,
+  openOfficeFileByPath,
   printOrExportPdf,
   saveDocument,
   saveDocumentAs,
@@ -25,22 +26,62 @@ import {
 import { FindReplacePanel } from "@/features/find-replace";
 import { HistoryPanel } from "@/features/history";
 import { OutlinePanel } from "@/features/outline";
+import {
+  SheetsWorkspace,
+  createEmptyWorkbook,
+  saveSheetToDisk,
+} from "@/features/sheets";
+import {
+  SlidesWorkspace,
+  createEmptyDeck,
+  saveSlideToDisk,
+} from "@/features/slides";
 import { TemplatesPanel } from "@/features/templates";
 import {
   AboutModal,
   UpdateBanner,
   useUpdaterStore,
 } from "@/features/updater";
+import { useOfficeStore } from "@/stores/useOfficeStore";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { DocumentFormat, DocumentTemplate } from "@/types/document";
+import type {
+  DocumentFormat,
+  DocumentTemplate,
+  RecentFile,
+} from "@/types/document";
+import type {
+  OfficeRecentFile,
+  PresentationDeck,
+  SheetFileFormat,
+  SlideFileFormat,
+  SpreadsheetWorkbook,
+} from "@/types/office";
 
 function isTauriApp(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
 export function App() {
-  const tabs = useWorkspaceStore((s) => s.tabs);
-  const activeTabId = useWorkspaceStore((s) => s.activeTabId);
+  // Unified Office Store (Dashboard + Tabs + Recent Files)
+  const activeView = useOfficeStore((s) => s.activeView);
+  const tabs = useOfficeStore((s) => s.tabs);
+  const activeTabId = useOfficeStore((s) => s.activeTabId);
+  const recentFiles = useOfficeStore((s) => s.recentFiles);
+
+  const setActiveView = useOfficeStore((s) => s.setActiveView);
+  const openWriterTab = useOfficeStore((s) => s.openWriterTab);
+  const openSheetTab = useOfficeStore((s) => s.openSheetTab);
+  const openSlideTab = useOfficeStore((s) => s.openSlideTab);
+  const closeTab = useOfficeStore((s) => s.closeTab);
+  const setActiveTab = useOfficeStore((s) => s.setActiveTab);
+  const updateWriterTab = useOfficeStore((s) => s.updateWriterTab);
+  const updateSheetTab = useOfficeStore((s) => s.updateSheetTab);
+  const updateSlideTab = useOfficeStore((s) => s.updateSlideTab);
+  const addRecentFile = useOfficeStore((s) => s.addRecentFile);
+  const togglePinRecentFile = useOfficeStore((s) => s.togglePinRecentFile);
+  const removeRecentFile = useOfficeStore((s) => s.removeRecentFile);
+
+  // Writer & Global UI Preferences
   const theme = useWorkspaceStore((s) => s.theme);
   const toolbarMode = useWorkspaceStore((s) => s.toolbarMode);
   const pagelessMode = useWorkspaceStore((s) => s.pagelessMode);
@@ -50,19 +91,7 @@ export function App() {
   const showStatsModal = useWorkspaceStore((s) => s.showStatsModal);
   const showAboutModal = useWorkspaceStore((s) => s.showAboutModal);
   const autoSaveEnabled = useWorkspaceStore((s) => s.autoSaveEnabled);
-  const recentFiles = useWorkspaceStore((s) => s.recentFiles);
 
-  const createTab = useWorkspaceStore((s) => s.createTab);
-  const closeTab = useWorkspaceStore((s) => s.closeTab);
-  const setActiveTab = useWorkspaceStore((s) => s.setActiveTab);
-  const updateTabContent = useWorkspaceStore((s) => s.updateTabContent);
-  const updateTabTitle = useWorkspaceStore((s) => s.updateTabTitle);
-  const updateTabPageSettings = useWorkspaceStore(
-    (s) => s.updateTabPageSettings
-  );
-  const setTabZoom = useWorkspaceStore((s) => s.setTabZoom);
-  const markTabSaved = useWorkspaceStore((s) => s.markTabSaved);
-  const addRecentFile = useWorkspaceStore((s) => s.addRecentFile);
   const setTheme = useWorkspaceStore((s) => s.setTheme);
   const setToolbarMode = useWorkspaceStore((s) => s.setToolbarMode);
   const setPagelessMode = useWorkspaceStore((s) => s.setPagelessMode);
@@ -83,8 +112,27 @@ export function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const activeTab = useMemo(
-    () => tabs.find((t) => t.id === activeTabId) ?? tabs[0],
+    () => tabs.find((t) => t.id === activeTabId) ?? null,
     [tabs, activeTabId]
+  );
+
+  const activeWriterTab =
+    activeView === "workspace" && activeTab?.kind === "writer"
+      ? activeTab
+      : null;
+
+  const writerRecentFiles = useMemo<RecentFile[]>(
+    () =>
+      recentFiles
+        .filter((r) => r.kind === "writer")
+        .map((r) => ({
+          path: r.path,
+          name: r.name,
+          format: r.format as DocumentFormat,
+          lastOpenedAt: r.lastOpenedAt,
+          pinned: r.pinned,
+        })),
+    [recentFiles]
   );
 
   // Sync theme attribute to <html> so Radix portals inherit theme variables
@@ -104,48 +152,104 @@ export function App() {
     }, 3200);
   }, []);
 
-  const handleNewDocument = useCallback(() => {
-    createTab();
-  }, [createTab]);
+  // Create New Handlers
+  const handleNewWriter = useCallback(() => {
+    openWriterTab();
+  }, [openWriterTab]);
 
-  const handleOpenDocument = useCallback(async () => {
+  const handleNewSheet = useCallback(() => {
+    openSheetTab({ workbook: createEmptyWorkbook() });
+  }, [openSheetTab]);
+
+  const handleNewSlide = useCallback(() => {
+    openSlideTab({ deck: createEmptyDeck() });
+  }, [openSlideTab]);
+
+  // Unified Open File Handler
+  const handleOpenAnyFile = useCallback(async () => {
     try {
-      const opened = await openDocumentFromDisk();
+      const opened = await openAnyOfficeFile();
       if (!opened) return;
-      createTab({ ...opened, isDirty: false });
-      if (opened.filePath && opened.title && opened.format) {
-        addRecentFile({
-          path: opened.filePath,
-          name: opened.title,
-          format: opened.format,
-        });
+
+      if (opened.kind === "writer") {
+        openWriterTab({ ...opened.data, isDirty: false });
+        if (opened.data.filePath && opened.data.title && opened.data.format) {
+          addRecentFile({
+            path: opened.data.filePath,
+            name: opened.data.title,
+            kind: "writer",
+            format: opened.data.format,
+          });
+        }
+      } else if (opened.kind === "sheets") {
+        openSheetTab({ ...opened.data, isDirty: false });
+        if (opened.data.filePath && opened.data.title && opened.data.format) {
+          addRecentFile({
+            path: opened.data.filePath,
+            name: opened.data.title,
+            kind: "sheets",
+            format: opened.data.format,
+          });
+        }
+      } else {
+        openSlideTab({ ...opened.data, isDirty: false });
+        if (opened.data.filePath && opened.data.title && opened.data.format) {
+          addRecentFile({
+            path: opened.data.filePath,
+            name: opened.data.title,
+            kind: "slides",
+            format: opened.data.format,
+          });
+        }
       }
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Failed to open document."
-      );
+      showToast(err instanceof Error ? err.message : "Failed to open file.");
     }
-  }, [createTab, addRecentFile, showToast]);
+  }, [openWriterTab, openSheetTab, openSlideTab, addRecentFile, showToast]);
 
-  const handleOpenRecent = useCallback(
+  const handleOpenRecentPath = useCallback(
     async (path: string) => {
       try {
-        const existing = useWorkspaceStore
+        const existing = useOfficeStore
           .getState()
           .tabs.find((t) => t.filePath === path);
         if (existing) {
           setActiveTab(existing.id);
           return;
         }
-        const opened = await openRecentDocument(path);
+        const opened = await openOfficeFileByPath(path);
         if (!opened) return;
-        createTab({ ...opened, isDirty: false });
-        if (opened.filePath && opened.title && opened.format) {
-          addRecentFile({
-            path: opened.filePath,
-            name: opened.title,
-            format: opened.format,
-          });
+
+        if (opened.kind === "writer") {
+          openWriterTab({ ...opened.data, isDirty: false });
+          if (opened.data.filePath && opened.data.title && opened.data.format) {
+            addRecentFile({
+              path: opened.data.filePath,
+              name: opened.data.title,
+              kind: "writer",
+              format: opened.data.format,
+            });
+          }
+        } else if (opened.kind === "sheets") {
+          openSheetTab({ ...opened.data, isDirty: false });
+          if (opened.data.filePath && opened.data.title && opened.data.format) {
+            addRecentFile({
+              path: opened.data.filePath,
+              name: opened.data.title,
+              kind: "sheets",
+              format: opened.data.format,
+            });
+          }
+        } else {
+          openSlideTab({ ...opened.data, isDirty: false });
+          if (opened.data.filePath && opened.data.title && opened.data.format) {
+            addRecentFile({
+              path: opened.data.filePath,
+              name: opened.data.title,
+              kind: "slides",
+              format: opened.data.format,
+            });
+          }
         }
       } catch (err) {
         showToast(
@@ -153,58 +257,200 @@ export function App() {
         );
       }
     },
-    [createTab, setActiveTab, addRecentFile, showToast]
+    [setActiveTab, openWriterTab, openSheetTab, openSlideTab, addRecentFile, showToast]
   );
 
-  const handleSave = useCallback(async () => {
-    if (!activeTab) return;
-    try {
-      const result = await saveDocument(activeTab);
-      if (!result) return;
-      markTabSaved(activeTab.id, result.filePath, result.format, result.title);
-      if (isTauriApp()) {
-        addRecentFile({
-          path: result.filePath,
-          name: result.title,
-          format: result.format,
-        });
-      }
-      showToast(`Saved ${result.title}.${result.format}`);
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Failed to save document."
-      );
-    }
-  }, [activeTab, markTabSaved, addRecentFile, showToast]);
+  const handleOpenRecentItem = useCallback(
+    (file: OfficeRecentFile) => {
+      void handleOpenRecentPath(file.path);
+    },
+    [handleOpenRecentPath]
+  );
 
-  const handleSaveAs = useCallback(
-    async (preferredFormat?: DocumentFormat) => {
-      if (!activeTab) return;
-      try {
-        const result = await saveDocumentAs(activeTab, preferredFormat);
-        if (!result) return;
-        markTabSaved(
-          activeTab.id,
-          result.filePath,
-          result.format,
-          result.title
-        );
+  // Unified Save / Save As Handlers
+  const handleSaveActive = useCallback(async () => {
+    if (!activeTab || activeView !== "workspace") return;
+    try {
+      if (activeTab.kind === "writer") {
+        const res = await saveDocument(activeTab);
+        if (!res) return;
+        updateWriterTab(activeTab.id, {
+          markSaved: {
+            filePath: res.filePath,
+            format: res.format,
+            title: res.title,
+          },
+        });
         if (isTauriApp()) {
           addRecentFile({
-            path: result.filePath,
-            name: result.title,
-            format: result.format,
+            path: res.filePath,
+            name: res.title,
+            kind: "writer",
+            format: res.format,
           });
         }
-        showToast(`Exported ${result.title}.${result.format}`);
+        showToast(`Saved ${res.title}.${res.format}`);
+      } else if (activeTab.kind === "sheets") {
+        const res = await saveSheetToDisk(activeTab);
+        if (!res) return;
+        updateSheetTab(activeTab.id, {
+          markSaved: {
+            filePath: res.filePath,
+            format: res.format,
+            title: res.title,
+          },
+        });
+        if (isTauriApp()) {
+          addRecentFile({
+            path: res.filePath,
+            name: res.title,
+            kind: "sheets",
+            format: res.format,
+          });
+        }
+        showToast(`Saved ${res.title}.${res.format}`);
+      } else {
+        const res = await saveSlideToDisk(activeTab);
+        if (!res) return;
+        updateSlideTab(activeTab.id, {
+          markSaved: {
+            filePath: res.filePath,
+            format: res.format,
+            title: res.title,
+          },
+        });
+        if (isTauriApp()) {
+          addRecentFile({
+            path: res.filePath,
+            name: res.title,
+            kind: "slides",
+            format: res.format,
+          });
+        }
+        showToast(`Saved ${res.title}.${res.format}`);
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to save file.");
+    }
+  }, [
+    activeTab,
+    activeView,
+    updateWriterTab,
+    updateSheetTab,
+    updateSlideTab,
+    addRecentFile,
+    showToast,
+  ]);
+
+  const handleSaveWriterAs = useCallback(
+    async (preferredFormat?: DocumentFormat) => {
+      if (!activeWriterTab) return;
+      try {
+        const res = await saveDocumentAs(activeWriterTab, preferredFormat);
+        if (!res) return;
+        updateWriterTab(activeWriterTab.id, {
+          markSaved: {
+            filePath: res.filePath,
+            format: res.format,
+            title: res.title,
+          },
+        });
+        if (isTauriApp()) {
+          addRecentFile({
+            path: res.filePath,
+            name: res.title,
+            kind: "writer",
+            format: res.format,
+          });
+        }
+        showToast(`Exported ${res.title}.${res.format}`);
       } catch (err) {
         showToast(
           err instanceof Error ? err.message : "Failed to export document."
         );
       }
     },
-    [activeTab, markTabSaved, addRecentFile, showToast]
+    [activeWriterTab, updateWriterTab, addRecentFile, showToast]
   );
+
+  const handleSaveSheetAs = useCallback(
+    async (preferredFormat?: SheetFileFormat) => {
+      if (!activeTab || activeTab.kind !== "sheets") return;
+      try {
+        const res = await saveSheetToDisk(activeTab, preferredFormat);
+        if (!res) return;
+        updateSheetTab(activeTab.id, {
+          markSaved: {
+            filePath: res.filePath,
+            format: res.format,
+            title: res.title,
+          },
+        });
+        if (isTauriApp()) {
+          addRecentFile({
+            path: res.filePath,
+            name: res.title,
+            kind: "sheets",
+            format: res.format,
+          });
+        }
+        showToast(`Exported ${res.title}.${res.format}`);
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : "Failed to export spreadsheet."
+        );
+      }
+    },
+    [activeTab, updateSheetTab, addRecentFile, showToast]
+  );
+
+  const handleSaveSlideAs = useCallback(
+    async (preferredFormat?: SlideFileFormat) => {
+      if (!activeTab || activeTab.kind !== "slides") return;
+      try {
+        const res = await saveSlideToDisk(activeTab, preferredFormat);
+        if (!res) return;
+        updateSlideTab(activeTab.id, {
+          markSaved: {
+            filePath: res.filePath,
+            format: res.format,
+            title: res.title,
+          },
+        });
+        if (isTauriApp()) {
+          addRecentFile({
+            path: res.filePath,
+            name: res.title,
+            kind: "slides",
+            format: res.format,
+          });
+        }
+        showToast(`Exported ${res.title}.${res.format}`);
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : "Failed to export presentation."
+        );
+      }
+    },
+    [activeTab, updateSlideTab, addRecentFile, showToast]
+  );
+
+  const handleSaveAsActive = useCallback(async () => {
+    if (!activeTab || activeView !== "workspace") return;
+    if (activeTab.kind === "writer") {
+      await handleSaveWriterAs();
+    } else if (activeTab.kind === "sheets") {
+      await handleSaveSheetAs();
+    } else {
+      await handleSaveSlideAs();
+    }
+  }, [
+    activeTab,
+    activeView,
+    handleSaveWriterAs,
+    handleSaveSheetAs,
+    handleSaveSlideAs,
+  ]);
 
   const handleInsertImage = useCallback(async () => {
     if (!editor) return;
@@ -217,26 +463,55 @@ export function App() {
     }
   }, [editor, showToast]);
 
-  const handleSelectTemplate = useCallback(
+  const handleSelectWriterTemplate = useCallback(
     (template: DocumentTemplate) => {
-      createTab({
+      openWriterTab({
         title: template.name,
         contentHtml: template.contentHtml,
         pageSettings: template.pageSettings
           ? {
-              ...activeTab.pageSettings,
-              ...template.pageSettings,
+              size: template.pageSettings.size ?? "a4",
+              orientation: template.pageSettings.orientation ?? "portrait",
               margins: {
-                ...activeTab.pageSettings.margins,
-                ...template.pageSettings.margins,
+                top: template.pageSettings.margins?.top ?? 25.4,
+                right: template.pageSettings.margins?.right ?? 25.4,
+                bottom: template.pageSettings.margins?.bottom ?? 25.4,
+                left: template.pageSettings.margins?.left ?? 25.4,
               },
+              lineSpacing: template.pageSettings.lineSpacing ?? 1.5,
+              showPageNumbers: template.pageSettings.showPageNumbers ?? true,
+              headerText: template.pageSettings.headerText ?? "",
+              footerText: template.pageSettings.footerText ?? "",
+              columns: template.pageSettings.columns ?? 1,
             }
           : undefined,
         isDirty: true,
       });
       setLeftSidebar("none");
     },
-    [createTab, activeTab.pageSettings, setLeftSidebar]
+    [openWriterTab, setLeftSidebar]
+  );
+
+  const handleSelectSheetTemplate = useCallback(
+    (name: string, workbook: SpreadsheetWorkbook) => {
+      openSheetTab({
+        title: name,
+        workbook,
+        isDirty: true,
+      });
+    },
+    [openSheetTab]
+  );
+
+  const handleSelectSlideTemplate = useCallback(
+    (name: string, deck: PresentationDeck) => {
+      openSlideTab({
+        title: name,
+        deck,
+        isDirty: true,
+      });
+    },
+    [openSlideTab]
   );
 
   const handleCheckUpdates = useCallback(() => {
@@ -246,16 +521,31 @@ export function App() {
 
   // Keep latest handlers in a ref for global keyboard & Tauri menu listeners
   const actionsRef = useRef({
-    handleNewDocument,
-    handleOpenDocument,
-    handleSave,
-    handleSaveAs,
+    handleNewWriter,
+    handleNewSheet,
+    handleNewSlide,
+    handleOpenAnyFile,
+    handleSaveActive,
+    handleSaveAsActive,
+    handleSaveWriterAs,
     handleCheckUpdates,
-    closeActiveTab: () => closeTab(activeTab.id),
-    toggleFindReplace: () => toggleRightSidebar("find-replace"),
-    toggleOutline: () => toggleLeftSidebar("outline"),
-    toggleFocus: () =>
-      setToolbarMode(toolbarMode === "focus" ? "ribbon" : "focus"),
+    goHome: () => setActiveView("dashboard"),
+    closeActiveTab: () => {
+      if (activeTab && activeView === "workspace") {
+        closeTab(activeTab.id);
+      }
+    },
+    toggleFindReplace: () => {
+      if (activeWriterTab) toggleRightSidebar("find-replace");
+    },
+    toggleOutline: () => {
+      if (activeWriterTab) toggleLeftSidebar("outline");
+    },
+    toggleFocus: () => {
+      if (activeWriterTab) {
+        setToolbarMode(toolbarMode === "focus" ? "ribbon" : "focus");
+      }
+    },
     exitFocus: () => {
       if (toolbarMode === "focus") setToolbarMode("ribbon");
     },
@@ -263,16 +553,31 @@ export function App() {
   });
 
   actionsRef.current = {
-    handleNewDocument,
-    handleOpenDocument,
-    handleSave,
-    handleSaveAs,
+    handleNewWriter,
+    handleNewSheet,
+    handleNewSlide,
+    handleOpenAnyFile,
+    handleSaveActive,
+    handleSaveAsActive,
+    handleSaveWriterAs,
     handleCheckUpdates,
-    closeActiveTab: () => closeTab(activeTab.id),
-    toggleFindReplace: () => toggleRightSidebar("find-replace"),
-    toggleOutline: () => toggleLeftSidebar("outline"),
-    toggleFocus: () =>
-      setToolbarMode(toolbarMode === "focus" ? "ribbon" : "focus"),
+    goHome: () => setActiveView("dashboard"),
+    closeActiveTab: () => {
+      if (activeTab && activeView === "workspace") {
+        closeTab(activeTab.id);
+      }
+    },
+    toggleFindReplace: () => {
+      if (activeWriterTab) toggleRightSidebar("find-replace");
+    },
+    toggleOutline: () => {
+      if (activeWriterTab) toggleLeftSidebar("outline");
+    },
+    toggleFocus: () => {
+      if (activeWriterTab) {
+        setToolbarMode(toolbarMode === "focus" ? "ribbon" : "focus");
+      }
+    },
     exitFocus: () => {
       if (toolbarMode === "focus") setToolbarMode("ribbon");
     },
@@ -293,22 +598,29 @@ export function App() {
       const key = event.key.toLowerCase();
       if (key === "s" && event.shiftKey) {
         event.preventDefault();
-        void actionsRef.current.handleSaveAs();
+        void actionsRef.current.handleSaveAsActive();
       } else if (key === "s") {
         event.preventDefault();
-        void actionsRef.current.handleSave();
+        void actionsRef.current.handleSaveActive();
       } else if (key === "o") {
         event.preventDefault();
-        void actionsRef.current.handleOpenDocument();
+        void actionsRef.current.handleOpenAnyFile();
       } else if (key === "n") {
         event.preventDefault();
-        actionsRef.current.handleNewDocument();
+        actionsRef.current.handleNewWriter();
       } else if (key === "p") {
         event.preventDefault();
         printOrExportPdf();
       } else if (key === "f" || key === "h") {
-        event.preventDefault();
-        actionsRef.current.toggleFindReplace();
+        if (useOfficeStore.getState().activeView === "workspace") {
+          const cur = useOfficeStore
+            .getState()
+            .tabs.find((t) => t.id === useOfficeStore.getState().activeTabId);
+          if (cur?.kind === "writer") {
+            event.preventDefault();
+            actionsRef.current.toggleFindReplace();
+          }
+        }
       } else if (key === "w") {
         event.preventDefault();
         actionsRef.current.closeActiveTab();
@@ -328,42 +640,64 @@ export function App() {
       const action = event.payload;
       switch (action) {
         case "file:new":
-          actionsRef.current.handleNewDocument();
+        case "new_document":
+          actionsRef.current.handleNewWriter();
+          break;
+        case "file:new-sheet":
+          actionsRef.current.handleNewSheet();
+          break;
+        case "file:new-slide":
+          actionsRef.current.handleNewSlide();
           break;
         case "file:open":
-          void actionsRef.current.handleOpenDocument();
+        case "open_document":
+          void actionsRef.current.handleOpenAnyFile();
           break;
         case "file:save":
-          void actionsRef.current.handleSave();
+        case "save_document":
+          void actionsRef.current.handleSaveActive();
           break;
         case "file:save-as":
-          void actionsRef.current.handleSaveAs();
+        case "save_document_as":
+          void actionsRef.current.handleSaveAsActive();
           break;
         case "file:export-docx":
-          void actionsRef.current.handleSaveAs("docx");
+        case "export_docx":
+          void actionsRef.current.handleSaveWriterAs("docx");
           break;
         case "file:export-md":
-          void actionsRef.current.handleSaveAs("md");
+        case "export_markdown":
+          void actionsRef.current.handleSaveWriterAs("md");
           break;
         case "file:export-html":
-          void actionsRef.current.handleSaveAs("html");
+        case "export_html":
+          void actionsRef.current.handleSaveWriterAs("html");
           break;
         case "file:print":
+        case "print_document":
           printOrExportPdf();
           break;
         case "edit:find-replace":
+        case "find_replace":
           actionsRef.current.toggleFindReplace();
           break;
+        case "view:home":
+          actionsRef.current.goHome();
+          break;
         case "view:focus":
+        case "toggle_focus_mode":
           actionsRef.current.toggleFocus();
           break;
         case "view:outline":
+        case "toggle_outline":
           actionsRef.current.toggleOutline();
           break;
         case "help:check-updates":
+        case "check_updates":
           actionsRef.current.handleCheckUpdates();
           break;
         case "help:about":
+        case "about_app":
           actionsRef.current.openAbout();
           break;
       }
@@ -376,35 +710,82 @@ export function App() {
     };
   }, []);
 
-  // Auto-save timer (Tauri desktop only, when file already has a disk path)
+  // Auto-save timer (Tauri desktop only, when active tab already has a disk path)
   useEffect(() => {
-    if (!isTauriApp() || !autoSaveEnabled || !activeTab.filePath || !activeTab.isDirty) {
+    if (
+      !isTauriApp() ||
+      !autoSaveEnabled ||
+      activeView !== "workspace" ||
+      !activeTab ||
+      !activeTab.filePath ||
+      !activeTab.isDirty
+    ) {
       return;
     }
 
     const timer = window.setTimeout(() => {
-      void saveDocument(activeTab)
-        .then((res) => {
-          if (res) {
-            markTabSaved(activeTab.id, res.filePath, res.format, res.title);
-          }
-        })
-        .catch(() => {
-          // Silent auto-save failure; user still sees dirty indicator
-        });
+      if (activeTab.kind === "writer") {
+        void saveDocument(activeTab)
+          .then((res) => {
+            if (res) {
+              updateWriterTab(activeTab.id, {
+                markSaved: {
+                  filePath: res.filePath,
+                  format: res.format,
+                  title: res.title,
+                },
+              });
+            }
+          })
+          .catch(() => {});
+      } else if (activeTab.kind === "sheets") {
+        void saveSheetToDisk(activeTab)
+          .then((res) => {
+            if (res) {
+              updateSheetTab(activeTab.id, {
+                markSaved: {
+                  filePath: res.filePath,
+                  format: res.format,
+                  title: res.title,
+                },
+              });
+            }
+          })
+          .catch(() => {});
+      } else if (activeTab.kind === "slides") {
+        void saveSlideToDisk(activeTab)
+          .then((res) => {
+            if (res) {
+              updateSlideTab(activeTab.id, {
+                markSaved: {
+                  filePath: res.filePath,
+                  format: res.format,
+                  title: res.title,
+                },
+              });
+            }
+          })
+          .catch(() => {});
+      }
     }, 15000);
 
     return () => window.clearTimeout(timer);
-  }, [autoSaveEnabled, activeTab, markTabSaved]);
+  }, [
+    autoSaveEnabled,
+    activeView,
+    activeTab,
+    updateWriterTab,
+    updateSheetTab,
+    updateSlideTab,
+  ]);
 
   const stats = useMemo(
     () => computeDocumentStats(editor),
-    // Recompute whenever activeTab.contentHtml or active editor changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [editor, activeTab.contentHtml]
+    [editor, activeWriterTab?.contentHtml]
   );
 
-  const isFocusMode = toolbarMode === "focus";
+  const isFocusMode = activeWriterTab !== null && toolbarMode === "focus";
   const hasUpdateAvailable =
     updateStatus === "available" || updateStatus === "ready";
 
@@ -414,41 +795,24 @@ export function App() {
         data-theme={theme}
         className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)]"
       >
-        {/* Top Bar (hidden in Focus Mode) */}
+        {/* Global Office Tab Bar (hidden in Writer Focus Mode) */}
         {!isFocusMode ? (
-          <TopBar
-            editor={editor}
-            activeTab={activeTab}
-            theme={theme}
-            toolbarMode={toolbarMode}
-            leftSidebar={leftSidebar}
-            rightSidebar={rightSidebar}
-            recentFiles={recentFiles}
-            hasUpdateAvailable={hasUpdateAvailable}
-            onUpdateTitle={(title) => updateTabTitle(activeTab.id, title)}
-            onNewDocument={handleNewDocument}
-            onOpenDocument={() => void handleOpenDocument()}
-            onOpenRecent={(path) => void handleOpenRecent(path)}
-            onSave={() => void handleSave()}
-            onSaveAs={(format) => void handleSaveAs(format)}
-            onPrint={printOrExportPdf}
-            onSetTheme={setTheme}
-            onSetToolbarMode={setToolbarMode}
-            onToggleLeftSidebar={toggleLeftSidebar}
-            onToggleRightSidebar={toggleRightSidebar}
-            onOpenAbout={() => setShowAboutModal(true)}
-            onCheckUpdates={handleCheckUpdates}
-          />
-        ) : null}
-
-        {/* Multi-Tab Strip (hidden in Focus Mode) */}
-        {!isFocusMode ? (
-          <TabBar
+          <OfficeTabBar
+            activeView={activeView}
             tabs={tabs}
-            activeTabId={activeTab.id}
+            activeTabId={activeTabId}
+            theme={theme}
+            hasUpdateAvailable={hasUpdateAvailable}
+            onGoHome={() => setActiveView("dashboard")}
             onSelectTab={setActiveTab}
             onCloseTab={closeTab}
-            onCreateTab={handleNewDocument}
+            onNewWriter={handleNewWriter}
+            onNewSheet={handleNewSheet}
+            onNewSlide={handleNewSlide}
+            onOpenFile={() => void handleOpenAnyFile()}
+            onSetTheme={setTheme}
+            onOpenAbout={() => setShowAboutModal(true)}
+            onCheckUpdates={handleCheckUpdates}
           />
         ) : null}
 
@@ -457,125 +821,205 @@ export function App() {
           <UpdateBanner />
         </div>
 
-        {/* Ribbon / Compact Toolbar */}
-        <EditorToolbar
-          editor={editor}
-          activeTab={activeTab}
-          toolbarMode={toolbarMode}
-          theme={theme}
-          pagelessMode={pagelessMode}
-          showRuler={showRuler}
-          leftSidebar={leftSidebar}
-          rightSidebar={rightSidebar}
-          formatPainterActive={formatPainterMarks !== null}
-          onToggleFormatPainter={setFormatPainterMarks}
-          onInsertImage={() => void handleInsertImage()}
-          onUpdatePageSettings={(patch) =>
-            updateTabPageSettings(activeTab.id, patch)
-          }
-          onSetPagelessMode={setPagelessMode}
-          onSetZoom={(z) => setTabZoom(activeTab.id, z)}
-          onToggleRuler={toggleRuler}
-          onToggleLeftSidebar={toggleLeftSidebar}
-          onToggleRightSidebar={toggleRightSidebar}
-          onSetTheme={setTheme}
-          onSetToolbarMode={setToolbarMode}
-        />
-
-        {/* Focus Mode Floating Exit Pill */}
-        {isFocusMode ? (
-          <button
-            type="button"
-            onClick={() => setToolbarMode("ribbon")}
-            className="no-print fixed top-4 right-4 z-40 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] shadow-[var(--shadow-popover)] backdrop-blur-md transition-colors hover:text-[var(--text-primary)]"
-          >
-            <Minimize2 className="h-3.5 w-3.5" />
-            <span>Exit Focus (Esc)</span>
-          </button>
-        ) : null}
-
-        {/* Main Workspace Body */}
-        <main className="relative flex min-h-0 flex-1 overflow-hidden">
-          {/* Left Sidebar */}
-          {!isFocusMode && leftSidebar !== "none" ? (
-            <aside className="no-print hidden h-full w-64 shrink-0 overflow-hidden border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] md:flex md:flex-col">
-              {leftSidebar === "outline" ? (
-                <OutlinePanel
-                  editor={editor}
-                  onClose={() => setLeftSidebar("none")}
-                />
-              ) : (
-                <TemplatesPanel
-                  onSelectTemplate={handleSelectTemplate}
-                  onClose={() => setLeftSidebar("none")}
-                />
-              )}
-            </aside>
-          ) : null}
-
-          {/* Editor Canvas (keyed by tab.id so tab switching resets editor cleanly) */}
-          <EditorCanvas
-            key={activeTab.id}
-            tab={activeTab}
-            pagelessMode={pagelessMode}
-            showRuler={showRuler}
-            formatPainterMarks={formatPainterMarks}
-            onClearFormatPainter={() => setFormatPainterMarks(null)}
-            onContentChange={(html, json) =>
-              updateTabContent(activeTab.id, html, json)
-            }
-            onUpdatePageSettings={(patch) =>
-              updateTabPageSettings(activeTab.id, patch)
-            }
-            onEditorReady={setEditor}
-            onInsertImage={() => void handleInsertImage()}
-            onOpenComments={() => setRightSidebar("comments")}
+        {/* Dynamic View: Home Dashboard | Writer | Sheets | Slides */}
+        {activeView === "dashboard" || !activeTab ? (
+          <HomeDashboard
+            theme={theme}
+            recentFiles={recentFiles}
+            hasUpdateAvailable={hasUpdateAvailable}
+            onSetTheme={setTheme}
+            onNewWriter={handleNewWriter}
+            onNewSheet={handleNewSheet}
+            onNewSlide={handleNewSlide}
+            onOpenFile={() => void handleOpenAnyFile()}
+            onOpenRecent={handleOpenRecentItem}
+            onTogglePinRecent={togglePinRecentFile}
+            onRemoveRecent={removeRecentFile}
+            onSelectWriterTemplate={handleSelectWriterTemplate}
+            onSelectSheetTemplate={handleSelectSheetTemplate}
+            onSelectSlideTemplate={handleSelectSlideTemplate}
+            onOpenAbout={() => setShowAboutModal(true)}
+            onCheckUpdates={handleCheckUpdates}
           />
+        ) : activeTab.kind === "writer" ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {/* Writer Top Bar (hidden in Focus Mode) */}
+            {!isFocusMode ? (
+              <TopBar
+                editor={editor}
+                activeTab={activeTab}
+                theme={theme}
+                toolbarMode={toolbarMode}
+                leftSidebar={leftSidebar}
+                rightSidebar={rightSidebar}
+                recentFiles={writerRecentFiles}
+                hasUpdateAvailable={hasUpdateAvailable}
+                onUpdateTitle={(title) =>
+                  updateWriterTab(activeTab.id, { title })
+                }
+                onNewDocument={handleNewWriter}
+                onOpenDocument={() => void handleOpenAnyFile()}
+                onOpenRecent={(path) => void handleOpenRecentPath(path)}
+                onSave={() => void handleSaveActive()}
+                onSaveAs={(format) => void handleSaveWriterAs(format)}
+                onPrint={printOrExportPdf}
+                onSetTheme={setTheme}
+                onSetToolbarMode={setToolbarMode}
+                onToggleLeftSidebar={toggleLeftSidebar}
+                onToggleRightSidebar={toggleRightSidebar}
+                onOpenAbout={() => setShowAboutModal(true)}
+                onCheckUpdates={handleCheckUpdates}
+              />
+            ) : null}
 
-          {/* Right Sidebar */}
-          {!isFocusMode && rightSidebar !== "none" ? (
-            <aside className="no-print flex h-full w-80 shrink-0 flex-col overflow-hidden border-l border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              {rightSidebar === "comments" ? (
-                <CommentsPanel
-                  editor={editor}
-                  tab={activeTab}
-                  onClose={() => setRightSidebar("none")}
-                />
-              ) : rightSidebar === "history" ? (
-                <HistoryPanel
-                  editor={editor}
-                  tab={activeTab}
-                  onClose={() => setRightSidebar("none")}
-                />
-              ) : (
-                <FindReplacePanel
-                  editor={editor}
-                  onClose={() => setRightSidebar("none")}
-                />
-              )}
-            </aside>
-          ) : null}
-        </main>
+            {/* Ribbon / Compact Toolbar */}
+            <EditorToolbar
+              editor={editor}
+              activeTab={activeTab}
+              toolbarMode={toolbarMode}
+              theme={theme}
+              pagelessMode={pagelessMode}
+              showRuler={showRuler}
+              leftSidebar={leftSidebar}
+              rightSidebar={rightSidebar}
+              formatPainterActive={formatPainterMarks !== null}
+              onToggleFormatPainter={setFormatPainterMarks}
+              onInsertImage={() => void handleInsertImage()}
+              onUpdatePageSettings={(patch) =>
+                updateWriterTab(activeTab.id, { pageSettings: patch })
+              }
+              onSetPagelessMode={setPagelessMode}
+              onSetZoom={(zoom) => updateWriterTab(activeTab.id, { zoom })}
+              onToggleRuler={toggleRuler}
+              onToggleLeftSidebar={toggleLeftSidebar}
+              onToggleRightSidebar={toggleRightSidebar}
+              onSetTheme={setTheme}
+              onSetToolbarMode={setToolbarMode}
+            />
 
-        {/* Bottom Status Bar */}
-        <StatusBar
-          stats={stats}
-          activeTab={activeTab}
-          pagelessMode={pagelessMode}
-          autoSaveEnabled={autoSaveEnabled}
-          onOpenStats={() => setShowStatsModal(true)}
-          onTogglePageless={() => setPagelessMode(!pagelessMode)}
-          onSetZoom={(z) => setTabZoom(activeTab.id, z)}
-        />
+            {/* Focus Mode Floating Exit Pill */}
+            {isFocusMode ? (
+              <button
+                type="button"
+                onClick={() => setToolbarMode("ribbon")}
+                className="no-print fixed top-4 right-4 z-40 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] shadow-[var(--shadow-popover)] backdrop-blur-md transition-colors hover:text-[var(--text-primary)]"
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Exit Focus (Esc)</span>
+              </button>
+            ) : null}
 
-        {/* Modals */}
-        <DocumentStatsModal
-          open={showStatsModal}
-          onClose={() => setShowStatsModal(false)}
-          stats={stats}
-          tab={activeTab}
-        />
+            {/* Main Writer Workspace Body */}
+            <main className="relative flex min-h-0 flex-1 overflow-hidden">
+              {/* Left Sidebar */}
+              {!isFocusMode && leftSidebar !== "none" ? (
+                <aside className="no-print hidden h-full w-64 shrink-0 overflow-hidden border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] md:flex md:flex-col">
+                  {leftSidebar === "outline" ? (
+                    <OutlinePanel
+                      editor={editor}
+                      onClose={() => setLeftSidebar("none")}
+                    />
+                  ) : (
+                    <TemplatesPanel
+                      onSelectTemplate={handleSelectWriterTemplate}
+                      onClose={() => setLeftSidebar("none")}
+                    />
+                  )}
+                </aside>
+              ) : null}
 
+              {/* Editor Canvas (keyed by tab.id so tab switching resets editor cleanly) */}
+              <EditorCanvas
+                key={activeTab.id}
+                tab={activeTab}
+                pagelessMode={pagelessMode}
+                showRuler={showRuler}
+                formatPainterMarks={formatPainterMarks}
+                onClearFormatPainter={() => setFormatPainterMarks(null)}
+                onContentChange={(contentHtml, contentJson) =>
+                  updateWriterTab(activeTab.id, { contentHtml, contentJson })
+                }
+                onUpdatePageSettings={(patch) =>
+                  updateWriterTab(activeTab.id, { pageSettings: patch })
+                }
+                onEditorReady={setEditor}
+                onInsertImage={() => void handleInsertImage()}
+                onOpenComments={() => setRightSidebar("comments")}
+              />
+
+              {/* Right Sidebar */}
+              {!isFocusMode && rightSidebar !== "none" ? (
+                <aside className="no-print flex h-full w-80 shrink-0 flex-col overflow-hidden border-l border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                  {rightSidebar === "comments" ? (
+                    <CommentsPanel
+                      editor={editor}
+                      tab={activeTab}
+                      onClose={() => setRightSidebar("none")}
+                    />
+                  ) : rightSidebar === "history" ? (
+                    <HistoryPanel
+                      editor={editor}
+                      tab={activeTab}
+                      onClose={() => setRightSidebar("none")}
+                    />
+                  ) : (
+                    <FindReplacePanel
+                      editor={editor}
+                      onClose={() => setRightSidebar("none")}
+                    />
+                  )}
+                </aside>
+              ) : null}
+            </main>
+
+            {/* Bottom Writer Status Bar */}
+            <StatusBar
+              stats={stats}
+              activeTab={activeTab}
+              pagelessMode={pagelessMode}
+              autoSaveEnabled={autoSaveEnabled}
+              onOpenStats={() => setShowStatsModal(true)}
+              onTogglePageless={() => setPagelessMode(!pagelessMode)}
+              onSetZoom={(zoom) => updateWriterTab(activeTab.id, { zoom })}
+            />
+
+            {/* Writer Stats Modal */}
+            <DocumentStatsModal
+              open={showStatsModal}
+              onClose={() => setShowStatsModal(false)}
+              stats={stats}
+              tab={activeTab}
+            />
+          </div>
+        ) : activeTab.kind === "sheets" ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <SheetsWorkspace
+              key={activeTab.id}
+              tab={activeTab}
+              onUpdateWorkbook={(workbook) =>
+                updateSheetTab(activeTab.id, { workbook })
+              }
+              onUpdateTitle={(title) => updateSheetTab(activeTab.id, { title })}
+              onSave={() => void handleSaveActive()}
+              onSaveAs={(format) => void handleSaveSheetAs(format)}
+              onOpenFile={() => void handleOpenAnyFile()}
+            />
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <SlidesWorkspace
+              key={activeTab.id}
+              tab={activeTab}
+              onUpdateDeck={(deck) => updateSlideTab(activeTab.id, { deck })}
+              onUpdateTitle={(title) => updateSlideTab(activeTab.id, { title })}
+              onSave={() => void handleSaveActive()}
+              onSaveAs={(format) => void handleSaveSlideAs(format)}
+              onOpenFile={() => void handleOpenAnyFile()}
+            />
+          </div>
+        )}
+
+        {/* Global About & Updates Modal */}
         <AboutModal
           open={showAboutModal}
           onClose={() => setShowAboutModal(false)}

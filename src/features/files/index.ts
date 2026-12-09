@@ -9,6 +9,13 @@ export {
   type SaveDocumentResult,
 } from "./api/fileOperations";
 
+export {
+  detectOfficeAppFromFilename,
+  openAnyOfficeFile,
+  openOfficeFileByPath,
+  type OpenedOfficeFile,
+} from "./api/officeFileOperations";
+
 export { exportDocumentToDocxBytes } from "./utils/docxExport";
 export {
   detectFormatFromFilename,

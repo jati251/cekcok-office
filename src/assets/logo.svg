@@ -1,33 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
   <defs>
-    <linearGradient id="bgGrad" x1="128" y1="64" x2="896" y2="960" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3730A3" />
-      <stop offset="52%" stop-color="#25367A" />
-      <stop offset="100%" stop-color="#1E293B" />
+    <linearGradient id="bgGrad" x1="112" y1="64" x2="912" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#272E59" />
+      <stop offset="50%" stop-color="#19213C" />
+      <stop offset="100%" stop-color="#0F172A" />
     </linearGradient>
     <linearGradient id="borderHighlight" x1="160" y1="64" x2="864" y2="960" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.55" />
-      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.18" />
-      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.5" />
+      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.5" />
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.6" />
     </linearGradient>
-    <linearGradient id="paperGrad" x1="250" y1="190" x2="690" y2="820" gradientUnits="userSpaceOnUse">
+    <linearGradient id="sheetGrad" x1="230" y1="180" x2="770" y2="840" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#EEF2FF" />
+      <stop offset="100%" stop-color="#F1F5F9" />
     </linearGradient>
-    <linearGradient id="foldGrad" x1="560" y1="192" x2="704" y2="336" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#C7D2FE" />
-      <stop offset="100%" stop-color="#A5B4FC" />
+    <linearGradient id="foldGrad" x1="600" y1="184" x2="776" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CBD5E1" />
+      <stop offset="100%" stop-color="#94A3B8" />
     </linearGradient>
-    <linearGradient id="nibGrad" x1="560" y1="470" x2="800" y2="790" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60A5FA" />
-      <stop offset="55%" stop-color="#4F46E5" />
-      <stop offset="100%" stop-color="#312E81" />
+    <linearGradient id="writerGrad" x1="316" y1="360" x2="690" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#818CF8" />
     </linearGradient>
-    <filter id="softShadow" x="180" y="150" width="664" height="740" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0F172A" flood-opacity="0.34" />
-    </filter>
-    <filter id="nibShadow" x="480" y="420" width="380" height="420" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#0F172A" flood-opacity="0.36" />
+    <linearGradient id="sheetsGrad" x1="316" y1="490" x2="660" y2="570" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+    <linearGradient id="slidesGrad" x1="316" y1="620" x2="620" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D97706" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+    <filter id="cardShadow" x="176" y="148" width="672" height="752" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#020617" flood-opacity="0.42" />
     </filter>
   </defs>
 
@@ -35,45 +39,35 @@
   <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bgGrad)" />
   <rect x="74" y="74" width="876" height="876" rx="198" stroke="url(#borderHighlight)" stroke-width="6" />
 
-  <!-- Subtle Radial Glow -->
-  <circle cx="340" cy="240" r="300" fill="#6366F1" fill-opacity="0.16" />
+  <!-- Subtle Ambient Suite Glows -->
+  <circle cx="290" cy="240" r="240" fill="#6366F1" fill-opacity="0.14" />
+  <circle cx="760" cy="760" r="220" fill="#10B981" fill-opacity="0.10" />
 
-  <!-- Folded Document Sheet -->
-  <g filter="url(#softShadow)">
+  <!-- Crisp Folded Suite Sheet -->
+  <g filter="url(#cardShadow)">
     <path
-      d="M284 196C260.804 196 242 214.804 242 238V786C242 809.196 260.804 828 284 828H658C681.196 828 700 809.196 700 786V334L562 196H284Z"
-      fill="url(#paperGrad)"
+      d="M288 188C262.595 188 242 208.595 242 234V790C242 815.405 262.595 836 288 836H736C761.405 836 782 815.405 782 790V348L622 188H288Z"
+      fill="url(#sheetGrad)"
     />
     <!-- Folded Corner -->
     <path
-      d="M562 196V296C562 316.987 579.013 334 600 334H700L562 196Z"
+      d="M622 188V302C622 327.405 642.595 348 668 348H782L622 188Z"
       fill="url(#foldGrad)"
     />
-    <!-- Clean Minimalist Typography Lines -->
-    <rect x="316" y="346" width="184" height="28" rx="14" fill="#4338CA" />
-    <rect x="316" y="420" width="310" height="22" rx="11" fill="#94A3B8" fill-opacity="0.55" />
-    <rect x="316" y="476" width="270" height="22" rx="11" fill="#94A3B8" fill-opacity="0.45" />
-    <rect x="316" y="532" width="212" height="22" rx="11" fill="#94A3B8" fill-opacity="0.38" />
-    <rect x="316" y="588" width="164" height="22" rx="11" fill="#94A3B8" fill-opacity="0.30" />
-  </g>
 
-  <!-- Geometric Fountain Pen Nib Motif -->
-  <g filter="url(#nibShadow)">
-    <!-- Nib Body -->
-    <path
-      d="M744 452L814 522L696 720L540 782L602 626L744 452Z"
-      fill="url(#nibGrad)"
-      stroke="#E0E7FF"
-      stroke-width="10"
-      stroke-linejoin="round"
-    />
-    <!-- Nib Collar -->
-    <path
-      d="M722 478L790 546L824 512L756 444L722 478Z"
-      fill="#C7D2FE"
-    />
-    <!-- Nib Slit & Breather Hole -->
-    <line x1="548" y1="774" x2="656" y2="666" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" />
-    <circle cx="670" cy="652" r="18" fill="#FFFFFF" />
+    <!-- Suite Emblem: 3 Harmonious Bars (Writer Indigo, Sheets Emerald, Slides Amber) -->
+    <!-- Writer: Document Bar -->
+    <rect x="322" y="382" width="380" height="74" rx="24" fill="url(#writerGrad)" />
+    <rect x="348" y="408" width="148" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.88" />
+
+    <!-- Sheets: Grid Bar -->
+    <rect x="322" y="492" width="320" height="74" rx="24" fill="url(#sheetsGrad)" />
+    <rect x="348" y="518" width="80" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.88" />
+    <rect x="444" y="518" width="80" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.58" />
+
+    <!-- Slides: Presentation Bar -->
+    <rect x="322" y="602" width="260" height="74" rx="24" fill="url(#slidesGrad)" />
+    <circle cx="362" cy="639" r="14" fill="#FFFFFF" fill-opacity="0.9" />
+    <rect x="392" y="628" width="128" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.72" />
   </g>
 </svg>

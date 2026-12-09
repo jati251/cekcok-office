@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Cross-platform local MinIO deployment script for Cekcok Office Writer.
+ * Cross-platform local MinIO deployment script for Cekcok Office.
  * Works identically on macOS (Apple Silicon / Intel) and Windows (x64).
  *
  * Supports either MinIO Client (`mc`) or AWS CLI (`aws s3`) automatically:
  *   - If MINIO_ENDPOINT + AWS_ACCESS_KEY_ID/MINIO_ACCESS_KEY are set -> uses `aws`
  *   - Otherwise -> uses `mc` with MINIO_ALIAS (default: `public-minio`)
  *
- * Preserves other OS entries already published in `writer-latest.json`!
+ * Preserves other OS entries already published in `office-latest.json`!
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -110,7 +110,7 @@ function downloadManifest(backend, destFile) {
         [
           "s3",
           "cp",
-          `s3://${MINIO_BUCKET}/writer-latest.json`,
+          `s3://${MINIO_BUCKET}/office-latest.json`,
           destFile,
           "--endpoint-url",
           MINIO_ENDPOINT,
@@ -118,14 +118,14 @@ function downloadManifest(backend, destFile) {
         { env: buildAwsEnv(), stdio: "pipe" }
       );
     } else {
-      execFileSync("mc", ["cp", `${MINIO_ALIAS}/${MINIO_BUCKET}/writer-latest.json`, destFile], {
+      execFileSync("mc", ["cp", `${MINIO_ALIAS}/${MINIO_BUCKET}/office-latest.json`, destFile], {
         stdio: "pipe",
       });
     }
-    console.log("Fetched existing writer-latest.json from MinIO (preserving other OS platforms).");
+    console.log("Fetched existing office-latest.json from MinIO (preserving other OS platforms).");
   } catch {
     fs.writeFileSync(destFile, "{}\n", "utf8");
-    console.log("No existing writer-latest.json found on MinIO; initializing new manifest.");
+    console.log("No existing office-latest.json found on MinIO; initializing new manifest.");
   }
 }
 
@@ -167,7 +167,7 @@ function main() {
   const buildEnv = loadSigningEnv();
 
   console.log(
-    `\n=== Deploying Cekcok Office Writer v${VERSION} (${platformId}) to MinIO via ${backend} ===\n`
+    `\n=== Deploying Cekcok Office v${VERSION} (${platformId}) to MinIO via ${backend} ===\n`
   );
 
   if (!SKIP_BUILD) {
@@ -179,7 +179,7 @@ function main() {
   }
 
   const bundleDir = path.join(ROOT, "src-tauri", "target", "release", "bundle");
-  const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), "writer-release-"));
+  const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), "office-release-"));
 
   try {
     console.log("Step 3: Staging platform artifacts...");
@@ -210,9 +210,9 @@ function main() {
       }
     }
 
-    console.log("Step 5: Merging & uploading writer-latest.json...");
-    const existingManifest = path.join(stagingDir, "existing-writer-latest.json");
-    const mergedManifest = path.join(stagingDir, "writer-latest.json");
+    console.log("Step 5: Merging & uploading office-latest.json...");
+    const existingManifest = path.join(stagingDir, "existing-office-latest.json");
+    const mergedManifest = path.join(stagingDir, "office-latest.json");
     downloadManifest(backend, existingManifest);
 
     run(process.execPath, [
@@ -229,10 +229,10 @@ function main() {
       existingManifest,
     ]);
 
-    uploadFile(backend, mergedManifest, "writer-latest.json", { isJson: true });
+    uploadFile(backend, mergedManifest, "office-latest.json", { isJson: true });
 
-    console.log(`\nSUCCESS! Cekcok Office Writer v${VERSION} (${platformId}) deployed to MinIO.`);
-    console.log(`Manifest URL: ${MINIO_PUBLIC_URL}/writer-latest.json`);
+    console.log(`\nSUCCESS! Cekcok Office v${VERSION} (${platformId}) deployed to MinIO.`);
+    console.log(`Manifest URL: ${MINIO_PUBLIC_URL}/office-latest.json`);
   } finally {
     fs.rmSync(stagingDir, { recursive: true, force: true });
   }

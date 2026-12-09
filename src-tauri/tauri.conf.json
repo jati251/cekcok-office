@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Cekcok Office Writer",
-  "version": "0.1.0",
-  "identifier": "com.cekcok.office-writer",
+  "productName": "Cekcok Office",
+  "version": "0.2.0",
+  "identifier": "com.cekcok.office",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Cekcok Office Writer",
+        "title": "Cekcok Office",
         "width": 1360,
         "height": 860,
         "minWidth": 900,
@@ -43,8 +43,8 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCQTkxNTYzQkYzMUQ5MEYKUldRUDJURy9ZeFdwV3dWd09OVW41eWFGSktqaGM5dkdNWlBjcENDY3ZHbjkvemZtTW5MN2dBbEQK",
       "endpoints": [
-        "https://releases.cekcok.my.id/cekcok-releases/writer-latest.json",
-        "https://github.com/jati251/cekcok-office-writer/releases/latest/download/latest.json"
+        "https://releases.cekcok.my.id/cekcok-releases/office-latest.json",
+        "https://github.com/jati251/cekcok-office/releases/latest/download/latest.json"
       ]
     }
   }

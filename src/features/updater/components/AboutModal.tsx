@@ -57,7 +57,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
         <div className="flex items-center gap-3.5">
           <img
             src={logoSvg}
-            alt="Cekcok Office Writer"
+            alt="Cekcok Office"
             className="h-14 w-14 rounded-2xl shadow-sm"
           />
           <div>
@@ -65,22 +65,21 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
               id="cekcok-about-title"
               className="text-lg font-bold tracking-tight text-slate-900 [[data-theme='dark']_&]:text-white [[data-theme='sepia']_&]:text-[#2c241b]"
             >
-              Cekcok Office Writer
+              Cekcok Office
             </h2>
             <div className="mt-0.5 flex items-center gap-2">
               <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 [[data-theme='dark']_&]:bg-indigo-500/20 [[data-theme='dark']_&]:text-indigo-300 [[data-theme='sepia']_&]:bg-amber-900/15 [[data-theme='sepia']_&]:text-amber-900">
                 v{state.currentVersion}
               </span>
-              <span className="text-xs text-slate-400">Desktop Edition</span>
+              <span className="text-xs text-slate-400">Office Suite · Desktop Edition</span>
             </div>
           </div>
         </div>
 
         <p className="mt-4 text-xs leading-relaxed text-slate-600 [[data-theme='dark']_&]:text-slate-300 [[data-theme='sepia']_&]:text-[#5c4d3c]">
-          A fast, modern minimalist word processor built for effortless{" "}
-          <strong>.docx</strong>, <strong>Markdown</strong>,{" "}
-          <strong>.ckdoc</strong>, and <strong>PDF</strong> workflows on macOS
-          and Windows.
+          A fast, modern minimalist office suite unifying <strong>Writer</strong> (<code>.docx</code>, Markdown, PDF),{" "}
+          <strong>Sheets</strong> (formulas, charts, <code>.xlsx</code>, CSV), and{" "}
+          <strong>Slides</strong> (16:9 canvas, presenter mode, <code>.pptx</code>) in one local-first desktop app.
         </p>
 
         {/* Update status box */}
@@ -198,7 +197,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
 
         {/* Tech & license footer */}
         <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-[11px] text-slate-400 [[data-theme='dark']_&]:border-slate-800 [[data-theme='sepia']_&]:border-[#e4d8c7]">
-          <span>Tauri v2 · React 19 · Tiptap · Local-First</span>
+          <span>Tauri v2 · React 19 · Writer · Sheets · Slides</span>
           <span>MIT License</span>
         </div>
       </div>

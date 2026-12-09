@@ -1,7 +1,7 @@
 [package]
 name = "cekcok-office-writer"
-version = "0.1.0"
-description = "Cekcok Office Writer — Fast, modern desktop word processor"
+version = "0.2.0"
+description = "Cekcok Office — Fast, modern all-in-one desktop office suite (Writer, Sheets, Slides)"
 authors = ["Cekcok"]
 edition = "2021"
 

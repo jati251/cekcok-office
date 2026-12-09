@@ -12,12 +12,12 @@ export function isTauriEnvironment(): boolean {
 
 export async function fetchCurrentAppVersion(): Promise<string> {
   if (!isTauriEnvironment()) {
-    return "0.1.0";
+    return "0.2.0";
   }
   try {
     return await getVersion();
   } catch {
-    return "0.1.0";
+    return "0.2.0";
   }
 }
 

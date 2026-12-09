@@ -22,7 +22,7 @@ interface UpdaterStore {
 
 const INITIAL_UPDATE_STATE: UpdateState = {
   status: "idle",
-  currentVersion: "0.1.0",
+  currentVersion: "0.2.0",
   availableVersion: null,
   releaseNotes: null,
   progress: 0,

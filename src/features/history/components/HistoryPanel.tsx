@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import { useOfficeStore } from "@/stores/useOfficeStore";
 import type { DocumentTab } from "@/types/document";
 
 interface HistoryPanelProps {
@@ -57,9 +57,9 @@ function formatTimestamp(iso: string): string {
 }
 
 export function HistoryPanel({ editor, tab, onClose }: HistoryPanelProps) {
-  const createSnapshot = useWorkspaceStore((s) => s.createSnapshot);
-  const restoreSnapshot = useWorkspaceStore((s) => s.restoreSnapshot);
-  const deleteSnapshot = useWorkspaceStore((s) => s.deleteSnapshot);
+  const createSnapshot = useOfficeStore((s) => s.createWriterSnapshot);
+  const restoreSnapshot = useOfficeStore((s) => s.restoreWriterSnapshot);
+  const deleteSnapshot = useOfficeStore((s) => s.deleteWriterSnapshot);
 
   const [label, setLabel] = useState("");
   const [previewId, setPreviewId] = useState<string | null>(null);

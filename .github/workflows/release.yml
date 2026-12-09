@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_minio:
-        description: "Upload release artifacts & writer-latest.json to MinIO S3"
+        description: "Upload release artifacts & office-latest.json to MinIO S3"
         type: boolean
         default: true
   push:
@@ -153,14 +153,14 @@ jobs:
           find release-staging -type f -path "*/versioned/*" \
             -exec cp -v {} dist-release/github/ \;
 
-          # Build MinIO updater manifest (writer-latest.json)
+          # Build MinIO updater manifest (office-latest.json)
           node scripts/release/merge-manifest.mjs \
             --fragments release-staging \
             --base-url "https://releases.cekcok.my.id/cekcok-releases" \
-            --output "dist-release/writer-latest.json" \
+            --output "dist-release/office-latest.json" \
             --version "$VERSION" \
             --pub-date "$PUB_DATE" \
-            --notes "Cekcok Office Writer v${VERSION} for macOS (Apple Silicon & Intel) and Windows (x64)."
+            --notes "Cekcok Office v${VERSION} for macOS (Apple Silicon & Intel) and Windows (x64)."
 
           # Build GitHub Release fallback updater manifest (latest.json)
           node scripts/release/merge-manifest.mjs \
@@ -169,15 +169,15 @@ jobs:
             --output "dist-release/github/latest.json" \
             --version "$VERSION" \
             --pub-date "$PUB_DATE" \
-            --notes "Cekcok Office Writer v${VERSION} for macOS (Apple Silicon & Intel) and Windows (x64)."
+            --notes "Cekcok Office v${VERSION} for macOS (Apple Silicon & Intel) and Windows (x64)."
 
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-          echo "=== Generated writer-latest.json ==="
-          cat dist-release/writer-latest.json
+          echo "=== Generated office-latest.json ==="
+          cat dist-release/office-latest.json
 
-      - name: Publish artifacts & writer-latest.json to MinIO S3
+      - name: Publish artifacts & office-latest.json to MinIO S3
         if: github.event_name != 'workflow_dispatch' || inputs.publish_minio
         shell: bash
         env:
@@ -194,7 +194,7 @@ jobs:
             exit 0
           fi
 
-          echo "Uploading Cekcok Office Writer v${{ steps.prepare.outputs.version }} artifacts to MinIO (${MINIO_ENDPOINT}/${MINIO_BUCKET})..."
+          echo "Uploading Cekcok Office v${{ steps.prepare.outputs.version }} artifacts to MinIO (${MINIO_ENDPOINT}/${MINIO_BUCKET})..."
           for file in dist-release/all/*; do
             [ -f "$file" ] || continue
             name=$(basename "$file")
@@ -204,36 +204,36 @@ jobs:
               --no-progress
           done
 
-          # Upload writer-latest.json LAST (atomic cutover once all binaries are already uploaded)
-          aws s3 cp "dist-release/writer-latest.json" "s3://${MINIO_BUCKET}/writer-latest.json" \
+          # Upload office-latest.json LAST (atomic cutover once all binaries are already uploaded)
+          aws s3 cp "dist-release/office-latest.json" "s3://${MINIO_BUCKET}/office-latest.json" \
             --endpoint-url "$MINIO_ENDPOINT" \
             --content-type "application/json" \
             --cache-control "no-cache, no-store, must-revalidate" \
             --no-progress
 
-          echo "Published multi-platform writer-latest.json for v${{ steps.prepare.outputs.version }}."
+          echo "Published multi-platform office-latest.json for v${{ steps.prepare.outputs.version }}."
 
       - name: Create / Update Unified GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          name: Cekcok Office Writer ${{ github.ref_name }}
+          name: Cekcok Office ${{ github.ref_name }}
           draft: false
           prerelease: false
           generate_release_notes: true
           body: |
             ### Downloads
-            - **macOS (Apple Silicon — M1/M2/M3/M4)**: `CekcokOfficeWriter-v${{ steps.prepare.outputs.version }}-macos-arm64.dmg`
-            - **macOS (Intel x64)**: `CekcokOfficeWriter-v${{ steps.prepare.outputs.version }}-macos-x64.dmg`
-            - **Windows 10/11 (x64 — Recommended NSIS Installer)**: `CekcokOfficeWriter-v${{ steps.prepare.outputs.version }}-windows-x64-setup.exe`
-            - **Windows 10/11 (x64 — MSI Installer)**: `CekcokOfficeWriter-v${{ steps.prepare.outputs.version }}-windows-x64.msi`
+            - **macOS (Apple Silicon — M1/M2/M3/M4)**: `CekcokOffice-v${{ steps.prepare.outputs.version }}-macos-arm64.dmg`
+            - **macOS (Intel x64)**: `CekcokOffice-v${{ steps.prepare.outputs.version }}-macos-x64.dmg`
+            - **Windows 10/11 (x64 — Recommended NSIS Installer)**: `CekcokOffice-v${{ steps.prepare.outputs.version }}-windows-x64-setup.exe`
+            - **Windows 10/11 (x64 — MSI Installer)**: `CekcokOffice-v${{ steps.prepare.outputs.version }}-windows-x64.msi`
 
             ### macOS Installation Note (Unsigned Build)
-            Because this free open-source build is not notarized with a paid Apple Developer ID, macOS Gatekeeper may show *"Cekcok Office Writer is damaged and can't be opened"* after downloading from a browser.
+            Because this free open-source build is not notarized with a paid Apple Developer ID, macOS Gatekeeper may show *"Cekcok Office is damaged and can't be opened"* after downloading from a browser.
 
-            After dragging **Cekcok Office Writer.app** into `/Applications`, run this once in Terminal:
+            After dragging **Cekcok Office.app** into `/Applications`, run this once in Terminal:
             ```bash
-            xattr -cr "/Applications/Cekcok Office Writer.app"
+            xattr -cr "/Applications/Cekcok Office.app"
             ```
 
             ### Windows Installation Note (Unsigned Build)

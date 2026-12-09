@@ -2,7 +2,7 @@
 /**
  * Merges one or more `manifest-fragment-*.json` files produced by
  * `stage-artifacts.mjs` into a single Tauri v2 updater JSON manifest
- * (`writer-latest.json` for MinIO or `latest.json` for GitHub Releases).
+ * (`office-latest.json` for MinIO or `latest.json` for GitHub Releases).
  *
  * When `--existing <path>` is passed, existing platform entries not present in
  * the incoming fragments are preserved (preventing single-OS local deploys from
@@ -50,13 +50,13 @@ function main() {
   const args = parseArgs(process.argv);
   const fragmentsDir = path.resolve(args.fragments || "release-staging");
   const baseUrl = String(args["base-url"] || "").replace(/\/+$/, "");
-  const outputPath = path.resolve(args.output || "writer-latest.json");
+  const outputPath = path.resolve(args.output || "office-latest.json");
   const version = args.version;
   const existingPath = args.existing ? path.resolve(args.existing) : null;
   const pubDate = args["pub-date"] || new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   const notes =
     args.notes ||
-    `Cekcok Office Writer v${version} cross-platform update for macOS & Windows.`;
+    `Cekcok Office v${version} cross-platform update for macOS & Windows.`;
 
   if (!baseUrl || !version) {
     console.error(

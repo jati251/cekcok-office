@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import { useOfficeStore } from "@/stores/useOfficeStore";
 import type { DocumentComment, DocumentTab } from "@/types/document";
 
 interface CommentsPanelProps {
@@ -189,10 +189,10 @@ function CommentCard({
 }
 
 export function CommentsPanel({ editor, tab, onClose }: CommentsPanelProps) {
-  const addComment = useWorkspaceStore((s) => s.addComment);
-  const toggleResolveComment = useWorkspaceStore((s) => s.toggleResolveComment);
-  const deleteComment = useWorkspaceStore((s) => s.deleteComment);
-  const replyToComment = useWorkspaceStore((s) => s.replyToComment);
+  const addComment = useOfficeStore((s) => s.addWriterComment);
+  const toggleResolveComment = useOfficeStore((s) => s.toggleResolveWriterComment);
+  const deleteComment = useOfficeStore((s) => s.deleteWriterComment);
+  const replyToComment = useOfficeStore((s) => s.replyToWriterComment);
 
   const [filter, setFilter] = useState<CommentFilter>("open");
   const [draft, setDraft] = useState("");

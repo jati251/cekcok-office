@@ -124,12 +124,12 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenAbout}
-          title="Cekcok Office Writer"
+          title="Cekcok Office"
           className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-transform hover:scale-105"
         >
           <img
             src="/logo.svg"
-            alt="Cekcok Office Writer"
+            alt="Cekcok Office"
             className="h-6 w-6 rounded-md"
           />
         </button>
@@ -415,7 +415,7 @@ export function TopBar({
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={onOpenAbout}>
               <Info className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
-              <span>About Cekcok Writer</span>
+              <span>About Cekcok Office</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
