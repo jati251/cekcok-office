@@ -27,6 +27,7 @@ import {
   ListTree,
   MessageSquare,
   Minus,
+  Monitor,
   Moon,
   Paintbrush,
   Palette,
@@ -1137,6 +1138,7 @@ export function EditorToolbar({
             <div className="flex items-center gap-1.5">
               {(
                 [
+                  { id: "system", label: "System", icon: <Monitor className="h-3 w-3" /> },
                   { id: "light", label: "Light", icon: <Sun className="h-3 w-3" /> },
                   { id: "sepia", label: "Sepia", icon: <BookOpen className="h-3 w-3" /> },
                   { id: "dark", label: "Dark", icon: <Moon className="h-3 w-3" /> },

@@ -151,7 +151,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     (set, get) => ({
       tabs: [initialTab],
       activeTabId: initialTab.id,
-      theme: "light",
+      theme: "system",
       toolbarMode: "ribbon",
       pagelessMode: false,
       leftSidebar: "outline",
@@ -461,7 +461,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       setAutoSaveEnabled: (autoSaveEnabled) => set({ autoSaveEnabled }),
     }),
     {
-      name: "cekcok-office-writer-workspace-v1",
+      name: "cekcok-office-workspace-v2",
       partialize: (state) => ({
         theme: state.theme,
         toolbarMode: state.toolbarMode,

@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Info,
   LayoutTemplate,
+  Monitor,
   Moon,
   Pin,
   PinOff,
@@ -59,6 +60,7 @@ interface HomeDashboardProps {
 }
 
 const THEME_META: Record<EditorTheme, { label: string; icon: React.ReactNode }> = {
+  system: { label: "System", icon: <Monitor className="h-3.5 w-3.5" /> },
   light: { label: "Light", icon: <Sun className="h-3.5 w-3.5" /> },
   sepia: { label: "Sepia", icon: <BookOpen className="h-3.5 w-3.5" /> },
   dark: { label: "Dark", icon: <Moon className="h-3.5 w-3.5" /> },
@@ -291,7 +293,7 @@ export function HomeDashboard({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-40">
                 <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-                {(["light", "sepia", "dark"] as const).map((t) => (
+                {(["system", "light", "sepia", "dark"] as const).map((t) => (
                   <DropdownMenuItem
                     key={t}
                     onSelect={() => onSetTheme(t)}

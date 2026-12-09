@@ -42,6 +42,7 @@ import {
   UpdateBanner,
   useUpdaterStore,
 } from "@/features/updater";
+import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import { useOfficeStore } from "@/stores/useOfficeStore";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import type {
@@ -785,6 +786,7 @@ export function App() {
     [editor, activeWriterTab?.contentHtml]
   );
 
+  const resolvedTheme = useResolvedTheme(theme);
   const isFocusMode = activeWriterTab !== null && toolbarMode === "focus";
   const hasUpdateAvailable =
     updateStatus === "available" || updateStatus === "ready";
@@ -792,7 +794,7 @@ export function App() {
   return (
     <TooltipProvider>
       <div
-        data-theme={theme}
+        data-theme={resolvedTheme}
         className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)]"
       >
         {/* Global Office Tab Bar (hidden in Writer Focus Mode) */}

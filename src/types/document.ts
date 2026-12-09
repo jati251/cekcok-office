@@ -84,7 +84,7 @@ export interface RecentFile {
   pinned?: boolean;
 }
 
-export type EditorTheme = "light" | "sepia" | "dark";
+export type EditorTheme = "system" | "light" | "sepia" | "dark";
 
 export type ToolbarMode = "ribbon" | "compact" | "focus";
 
