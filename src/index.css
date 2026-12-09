@@ -1,0 +1,596 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   Theme Variables: Light (default) | Sepia | Dark
+   ============================================================================ */
+:root,
+[data-theme="light"] {
+  --bg-app: #ffffff;
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --bg-paper: #ffffff;
+  --bg-hover: #f1f5f9;
+  --bg-active: #eef2ff;
+  --border-subtle: #e2e8f0;
+  --border-default: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef2ff;
+  --accent-foreground: #ffffff;
+  --danger: #dc2626;
+  --success: #16a34a;
+  --warning: #d97706;
+  --code-bg: #f1f5f9;
+  --code-block-bg: #0f172a;
+  --code-block-text: #e2e8f0;
+  --selection-bg: rgba(79, 70, 229, 0.16);
+  --shadow-paper: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.05);
+  --shadow-popover: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+  color-scheme: light;
+}
+
+[data-theme="sepia"] {
+  --bg-app: #f3ece0;
+  --bg-canvas: #eae2d6;
+  --bg-surface: #f5efe6;
+  --bg-elevated: #e8dfd0;
+  --bg-paper: #f5efe6;
+  --bg-hover: #e6dccb;
+  --bg-active: #dfd3bf;
+  --border-subtle: #dcd1be;
+  --border-default: #cbbca4;
+  --text-primary: #2c241b;
+  --text-secondary: #5c4d3c;
+  --text-muted: #8c7a64;
+  --accent: #9a5b25;
+  --accent-hover: #7c471b;
+  --accent-soft: #eadbc8;
+  --accent-foreground: #fffaf3;
+  --danger: #b91c1c;
+  --success: #15803d;
+  --warning: #b45309;
+  --code-bg: #e8dfd0;
+  --code-block-bg: #2c241b;
+  --code-block-text: #f5efe6;
+  --selection-bg: rgba(154, 91, 37, 0.2);
+  --shadow-paper: 0 1px 3px rgba(44, 36, 27, 0.08), 0 8px 24px rgba(44, 36, 27, 0.07);
+  --shadow-popover: 0 10px 30px -5px rgba(44, 36, 27, 0.16), 0 4px 10px -2px rgba(44, 36, 27, 0.08);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg-app: #0f1117;
+  --bg-canvas: #0f1117;
+  --bg-surface: #141720;
+  --bg-elevated: #1c202c;
+  --bg-paper: #171a23;
+  --bg-hover: #222736;
+  --bg-active: rgba(129, 140, 248, 0.16);
+  --border-subtle: #232836;
+  --border-default: #30374a;
+  --text-primary: #e5e7eb;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --accent: #818cf8;
+  --accent-hover: #6366f1;
+  --accent-soft: rgba(129, 140, 248, 0.14);
+  --accent-foreground: #0f1117;
+  --danger: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --code-bg: #222736;
+  --code-block-bg: #0b0d12;
+  --code-block-text: #e5e7eb;
+  --selection-bg: rgba(129, 140, 248, 0.26);
+  --shadow-paper: 0 1px 4px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 12px 32px -4px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+/* ============================================================================
+   Base & Scrollbars
+   ============================================================================ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Oxygen, Ubuntu, Cantarell, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--selection-bg);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--border-default);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+/* ============================================================================
+   ProseMirror / Tiptap Rich Typography
+   ============================================================================ */
+.ProseMirror {
+  outline: none;
+  min-height: 100%;
+  color: var(--text-primary);
+  font-size: 11pt;
+  line-height: 1.6;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.ProseMirror > * + * {
+  margin-top: 0.65em;
+}
+
+.ProseMirror p {
+  margin-top: 0;
+  margin-bottom: 0.5em;
+}
+
+.ProseMirror h1 {
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  margin-top: 1.1em;
+  margin-bottom: 0.45em;
+  color: var(--text-primary);
+}
+
+.ProseMirror h2 {
+  font-size: 1.5em;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  margin-top: 1em;
+  margin-bottom: 0.4em;
+  color: var(--text-primary);
+}
+
+.ProseMirror h3 {
+  font-size: 1.25em;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  margin-top: 0.9em;
+  margin-bottom: 0.35em;
+  color: var(--text-primary);
+}
+
+.ProseMirror h4 {
+  font-size: 1.1em;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 0.8em;
+  margin-bottom: 0.3em;
+}
+
+.ProseMirror h5 {
+  font-size: 0.95em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.ProseMirror h6 {
+  font-size: 0.875em;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Placeholder */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--text-muted);
+  pointer-events: none;
+  height: 0;
+}
+
+/* Links */
+.ProseMirror a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.ProseMirror a:hover {
+  color: var(--accent-hover);
+}
+
+/* Blockquote */
+.ProseMirror blockquote {
+  border-left: 3px solid var(--accent);
+  background-color: var(--bg-elevated);
+  padding: 0.65rem 1rem;
+  margin: 0.9rem 0;
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: var(--text-secondary);
+}
+
+.ProseMirror blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Inline Code */
+.ProseMirror :not(pre) > code {
+  background-color: var(--code-bg);
+  color: var(--accent);
+  border-radius: 0.3rem;
+  padding: 0.12em 0.38em;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+  font-size: 0.88em;
+}
+
+/* Code Block with Lowlight Syntax Highlighting */
+.ProseMirror pre {
+  background-color: var(--code-block-bg);
+  color: var(--code-block-text);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  margin: 0.9rem 0;
+}
+
+.ProseMirror pre code {
+  color: inherit;
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.ProseMirror .hljs-comment,
+.ProseMirror .hljs-quote {
+  color: #64748b;
+  font-style: italic;
+}
+
+.ProseMirror .hljs-keyword,
+.ProseMirror .hljs-selector-tag,
+.ProseMirror .hljs-subst {
+  color: #c084fc;
+}
+
+.ProseMirror .hljs-string,
+.ProseMirror .hljs-doctag,
+.ProseMirror .hljs-regexp {
+  color: #86efac;
+}
+
+.ProseMirror .hljs-number,
+.ProseMirror .hljs-literal,
+.ProseMirror .hljs-variable,
+.ProseMirror .hljs-template-variable {
+  color: #fdba74;
+}
+
+.ProseMirror .hljs-title,
+.ProseMirror .hljs-section,
+.ProseMirror .hljs-function {
+  color: #93c5fd;
+}
+
+.ProseMirror .hljs-type,
+.ProseMirror .hljs-built_in,
+.ProseMirror .hljs-class .hljs-title {
+  color: #fde047;
+}
+
+.ProseMirror .hljs-attr,
+.ProseMirror .hljs-attribute {
+  color: #67e8f9;
+}
+
+/* Lists */
+.ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.45rem 0;
+}
+
+.ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.45rem 0;
+}
+
+.ProseMirror li {
+  margin: 0.2rem 0;
+}
+
+.ProseMirror li > p {
+  margin: 0;
+}
+
+/* Task List (Checklists) */
+.ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+
+.ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.3rem 0;
+}
+
+.ProseMirror ul[data-type="taskList"] li > label {
+  flex: 0 0 auto;
+  margin-top: 0.2rem;
+  user-select: none;
+  cursor: pointer;
+}
+
+.ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+  border: 1.5px solid var(--border-default);
+  background-color: var(--bg-paper);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  background-color: var(--accent-foreground);
+}
+
+.ProseMirror ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+}
+
+.ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Horizontal Rule */
+.ProseMirror hr {
+  border: none;
+  border-top: 1px solid var(--border-default);
+  margin: 1.5rem 0;
+}
+
+/* Images */
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.375rem;
+  margin: 0.75rem 0;
+  display: block;
+}
+
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tables */
+.ProseMirror .tableWrapper {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.ProseMirror table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.ProseMirror table td,
+.ProseMirror table th {
+  min-width: 2rem;
+  border: 1px solid var(--border-default);
+  padding: 0.45rem 0.65rem;
+  vertical-align: top;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.ProseMirror table th {
+  font-weight: 600;
+  text-align: left;
+  background-color: var(--bg-elevated);
+}
+
+.ProseMirror table .selectedCell::after {
+  z-index: 2;
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: var(--selection-bg);
+  pointer-events: none;
+}
+
+.ProseMirror table .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background-color: var(--accent);
+  pointer-events: none;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+/* Highlight */
+.ProseMirror mark {
+  border-radius: 0.15rem;
+  padding: 0.05em 0.15em;
+}
+
+/* Page Break Node */
+.ProseMirror .page-break-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 1.75rem 0;
+  user-select: none;
+  position: relative;
+}
+
+.ProseMirror .page-break-node::before,
+.ProseMirror .page-break-node::after {
+  content: "";
+  flex: 1;
+  border-top: 1.5px dashed var(--border-default);
+}
+
+.ProseMirror .page-break-node span {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  background-color: var(--bg-elevated);
+  padding: 0.15rem 0.6rem;
+  border-radius: 9999px;
+}
+
+.ProseMirror .page-break-node.ProseMirror-selectednode span {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Multi-column layout */
+.editor-columns-2 .ProseMirror {
+  column-count: 2;
+  column-gap: 24px;
+}
+
+/* ============================================================================
+   Print / PDF Export Styles
+   ============================================================================ */
+@media print {
+  @page {
+    margin: 18mm;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-canvas-wrapper {
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    height: auto !important;
+  }
+
+  .print-paper-sheet {
+    transform: none !important;
+    width: 100% !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .ProseMirror {
+    color: #000000 !important;
+  }
+
+  .ProseMirror .page-break-node {
+    break-after: page;
+    page-break-after: always;
+    height: 0 !important;
+    margin: 0 !important;
+    visibility: hidden;
+  }
+
+  .ProseMirror .page-break-node span {
+    display: none !important;
+  }
+
+  .print-header-strip {
+    display: flex !important;
+    border-bottom: 1px solid #d1d5db;
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+    font-size: 9pt;
+    color: #4b5563;
+  }
+
+  .print-footer-strip {
+    display: flex !important;
+    border-top: 1px solid #d1d5db;
+    padding-top: 6px;
+    margin-top: 14px;
+    font-size: 9pt;
+    color: #4b5563;
+  }
+}

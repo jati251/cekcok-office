@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="128" y1="64" x2="896" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3730A3" />
+      <stop offset="52%" stop-color="#25367A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="borderHighlight" x1="160" y1="64" x2="864" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.55" />
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.5" />
+    </linearGradient>
+    <linearGradient id="paperGrad" x1="250" y1="190" x2="690" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EEF2FF" />
+    </linearGradient>
+    <linearGradient id="foldGrad" x1="560" y1="192" x2="704" y2="336" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C7D2FE" />
+      <stop offset="100%" stop-color="#A5B4FC" />
+    </linearGradient>
+    <linearGradient id="nibGrad" x1="560" y1="470" x2="800" y2="790" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="55%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#312E81" />
+    </linearGradient>
+    <filter id="softShadow" x="180" y="150" width="664" height="740" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0F172A" flood-opacity="0.34" />
+    </filter>
+    <filter id="nibShadow" x="480" y="420" width="380" height="420" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#0F172A" flood-opacity="0.36" />
+    </filter>
+  </defs>
+
+  <!-- App Icon Base Rounded Square -->
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bgGrad)" />
+  <rect x="74" y="74" width="876" height="876" rx="198" stroke="url(#borderHighlight)" stroke-width="6" />
+
+  <!-- Subtle Radial Glow -->
+  <circle cx="340" cy="240" r="300" fill="#6366F1" fill-opacity="0.16" />
+
+  <!-- Folded Document Sheet -->
+  <g filter="url(#softShadow)">
+    <path
+      d="M284 196C260.804 196 242 214.804 242 238V786C242 809.196 260.804 828 284 828H658C681.196 828 700 809.196 700 786V334L562 196H284Z"
+      fill="url(#paperGrad)"
+    />
+    <!-- Folded Corner -->
+    <path
+      d="M562 196V296C562 316.987 579.013 334 600 334H700L562 196Z"
+      fill="url(#foldGrad)"
+    />
+    <!-- Clean Minimalist Typography Lines -->
+    <rect x="316" y="346" width="184" height="28" rx="14" fill="#4338CA" />
+    <rect x="316" y="420" width="310" height="22" rx="11" fill="#94A3B8" fill-opacity="0.55" />
+    <rect x="316" y="476" width="270" height="22" rx="11" fill="#94A3B8" fill-opacity="0.45" />
+    <rect x="316" y="532" width="212" height="22" rx="11" fill="#94A3B8" fill-opacity="0.38" />
+    <rect x="316" y="588" width="164" height="22" rx="11" fill="#94A3B8" fill-opacity="0.30" />
+  </g>
+
+  <!-- Geometric Fountain Pen Nib Motif -->
+  <g filter="url(#nibShadow)">
+    <!-- Nib Body -->
+    <path
+      d="M744 452L814 522L696 720L540 782L602 626L744 452Z"
+      fill="url(#nibGrad)"
+      stroke="#E0E7FF"
+      stroke-width="10"
+      stroke-linejoin="round"
+    />
+    <!-- Nib Collar -->
+    <path
+      d="M722 478L790 546L824 512L756 444L722 478Z"
+      fill="#C7D2FE"
+    />
+    <!-- Nib Slit & Breather Hole -->
+    <line x1="548" y1="774" x2="656" y2="666" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" />
+    <circle cx="670" cy="652" r="18" fill="#FFFFFF" />
+  </g>
+</svg>
