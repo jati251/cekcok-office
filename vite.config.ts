@@ -29,6 +29,15 @@ export default defineConfig(async () => ({
           if (id.includes("@tiptap") || id.includes("prosemirror")) {
             return "tiptap";
           }
+          if (id.includes("lowlight") || id.includes("highlight.js")) {
+            return "syntax";
+          }
+          if (id.includes("xlsx")) {
+            return "xlsx";
+          }
+          if (id.includes("pptxgenjs")) {
+            return "pptx";
+          }
           if (id.includes("@radix-ui")) {
             return "radix";
           }

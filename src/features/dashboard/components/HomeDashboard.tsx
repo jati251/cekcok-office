@@ -27,9 +27,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import { SHEET_TEMPLATES } from "@/features/sheets";
-import { SLIDE_TEMPLATES } from "@/features/slides";
-import { DOCUMENT_TEMPLATES } from "@/features/templates";
+import { SHEET_TEMPLATES } from "@/features/sheets/data/sheetTemplates";
+import { SLIDE_TEMPLATES } from "@/features/slides/data/slideTemplates";
+import { DOCUMENT_TEMPLATES } from "@/features/templates/data/templates";
 import type { DocumentTemplate, EditorTheme } from "@/types/document";
 import type {
   OfficeAppKind,

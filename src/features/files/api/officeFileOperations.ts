@@ -1,7 +1,5 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { readFileBytes } from "@/lib/tauriFiles";
-import { parseSheetFileBytes } from "@/features/sheets";
-import { parseSlideFileBytes } from "@/features/slides";
 import {
   isTauriRuntime,
   openRecentDocument,
@@ -91,7 +89,7 @@ async function decodeBrowserWriterFile(file: File): Promise<Partial<DocumentTab>
       title,
       filePath: null,
       format: "md",
-      contentHtml: markdownToHtml(await file.text()),
+      contentHtml: await markdownToHtml(await file.text()),
       isDirty: false,
       lastSavedAt: new Date().toISOString(),
     };
@@ -125,12 +123,18 @@ export async function openOfficeFileByPath(
 
   const kind = detectOfficeAppFromFilename(path);
   if (kind === "sheets") {
-    const bytes = await readFileBytes(path);
-    const data = parseSheetFileBytes(path, bytes);
+    const [{ parseSheetFileBytes }, bytes] = await Promise.all([
+      import("@/features/sheets/utils/sheetFiles"),
+      readFileBytes(path),
+    ]);
+    const data = await parseSheetFileBytes(path, bytes);
     return { kind: "sheets", data: { ...data, filePath: path, isDirty: false } };
   }
   if (kind === "slides") {
-    const bytes = await readFileBytes(path);
+    const [{ parseSlideFileBytes }, bytes] = await Promise.all([
+      import("@/features/slides/utils/slideFiles"),
+      readFileBytes(path),
+    ]);
     const data = parseSlideFileBytes(path, bytes);
     return { kind: "slides", data: { ...data, filePath: path, isDirty: false } };
   }
@@ -190,13 +194,19 @@ export async function openAnyOfficeFile(): Promise<OpenedOfficeFile | null> {
 
   const kind = detectOfficeAppFromFilename(file.name);
   if (kind === "sheets") {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const data = parseSheetFileBytes(file.name, bytes);
+    const [{ parseSheetFileBytes }, buffer] = await Promise.all([
+      import("@/features/sheets/utils/sheetFiles"),
+      file.arrayBuffer(),
+    ]);
+    const data = await parseSheetFileBytes(file.name, new Uint8Array(buffer));
     return { kind: "sheets", data: { ...data, filePath: null, isDirty: false } };
   }
   if (kind === "slides") {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const data = parseSlideFileBytes(file.name, bytes);
+    const [{ parseSlideFileBytes }, buffer] = await Promise.all([
+      import("@/features/slides/utils/slideFiles"),
+      file.arrayBuffer(),
+    ]);
+    const data = parseSlideFileBytes(file.name, new Uint8Array(buffer));
     return { kind: "slides", data: { ...data, filePath: null, isDirty: false } };
   }
 

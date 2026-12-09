@@ -1,20 +1,20 @@
 import { listen } from "@tauri-apps/api/event";
 import type { Editor } from "@tiptap/react";
 import { Minimize2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { OfficeTabBar } from "@/app/components/OfficeTabBar";
 import { TooltipProvider } from "@/components/ui";
-import { CommentsPanel } from "@/features/comments";
 import { HomeDashboard } from "@/features/dashboard";
-import {
-  DocumentStatsModal,
-  EditorCanvas,
-  EditorToolbar,
-  StatusBar,
-  TopBar,
-  computeDocumentStats,
-  type FormatPainterMarks,
-} from "@/features/editor";
+import type { FormatPainterMarks } from "@/features/editor/types";
+import { computeDocumentStats } from "@/features/editor/utils/pageLayout";
 import {
   insertImageFromDisk,
   openAnyOfficeFile,
@@ -23,26 +23,90 @@ import {
   saveDocument,
   saveDocumentAs,
 } from "@/features/files";
-import { FindReplacePanel } from "@/features/find-replace";
-import { HistoryPanel } from "@/features/history";
-import { OutlinePanel } from "@/features/outline";
 import {
-  SheetsWorkspace,
   createEmptyWorkbook,
   saveSheetToDisk,
-} from "@/features/sheets";
+} from "@/features/sheets/utils/sheetFiles";
 import {
-  SlidesWorkspace,
   createEmptyDeck,
   saveSlideToDisk,
-} from "@/features/slides";
-import { TemplatesPanel } from "@/features/templates";
-import {
-  AboutModal,
-  UpdateBanner,
-  useUpdaterStore,
-} from "@/features/updater";
+} from "@/features/slides/utils/slideFiles";
+import { UpdateBanner, useUpdaterStore } from "@/features/updater";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
+
+const TopBar = lazy(() =>
+  import("@/features/editor/components/TopBar").then((m) => ({
+    default: m.TopBar,
+  }))
+);
+const EditorToolbar = lazy(() =>
+  import("@/features/editor/components/EditorToolbar").then((m) => ({
+    default: m.EditorToolbar,
+  }))
+);
+const EditorCanvas = lazy(() =>
+  import("@/features/editor/components/EditorCanvas").then((m) => ({
+    default: m.EditorCanvas,
+  }))
+);
+const StatusBar = lazy(() =>
+  import("@/features/editor/components/StatusBar").then((m) => ({
+    default: m.StatusBar,
+  }))
+);
+const DocumentStatsModal = lazy(() =>
+  import("@/features/editor/components/DocumentStatsModal").then((m) => ({
+    default: m.DocumentStatsModal,
+  }))
+);
+const OutlinePanel = lazy(() =>
+  import("@/features/outline/components/OutlinePanel").then((m) => ({
+    default: m.OutlinePanel,
+  }))
+);
+const TemplatesPanel = lazy(() =>
+  import("@/features/templates/components/TemplatesPanel").then((m) => ({
+    default: m.TemplatesPanel,
+  }))
+);
+const CommentsPanel = lazy(() =>
+  import("@/features/comments/components/CommentsPanel").then((m) => ({
+    default: m.CommentsPanel,
+  }))
+);
+const HistoryPanel = lazy(() =>
+  import("@/features/history/components/HistoryPanel").then((m) => ({
+    default: m.HistoryPanel,
+  }))
+);
+const FindReplacePanel = lazy(() =>
+  import("@/features/find-replace/components/FindReplacePanel").then((m) => ({
+    default: m.FindReplacePanel,
+  }))
+);
+const SheetsWorkspace = lazy(() =>
+  import("@/features/sheets/components/SheetsWorkspace").then((m) => ({
+    default: m.SheetsWorkspace,
+  }))
+);
+const SlidesWorkspace = lazy(() =>
+  import("@/features/slides/components/SlidesWorkspace").then((m) => ({
+    default: m.SlidesWorkspace,
+  }))
+);
+const AboutModal = lazy(() =>
+  import("@/features/updater/components/AboutModal").then((m) => ({
+    default: m.AboutModal,
+  }))
+);
+
+function WorkspaceFallback() {
+  return (
+    <div className="flex flex-1 items-center justify-center bg-[var(--bg-app)] text-xs text-[var(--text-muted)]">
+      Loading workspace…
+    </div>
+  );
+}
 import { useOfficeStore } from "@/stores/useOfficeStore";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import type {
@@ -844,7 +908,8 @@ export function App() {
             onCheckUpdates={handleCheckUpdates}
           />
         ) : activeTab.kind === "writer" ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <Suspense fallback={<WorkspaceFallback />}>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             {/* Writer Top Bar (hidden in Focus Mode) */}
             {!isFocusMode ? (
               <TopBar
@@ -986,46 +1051,57 @@ export function App() {
             />
 
             {/* Writer Stats Modal */}
-            <DocumentStatsModal
-              open={showStatsModal}
-              onClose={() => setShowStatsModal(false)}
-              stats={stats}
-              tab={activeTab}
-            />
-          </div>
+            {showStatsModal ? (
+              <DocumentStatsModal
+                open={showStatsModal}
+                onClose={() => setShowStatsModal(false)}
+                stats={stats}
+                tab={activeTab}
+              />
+            ) : null}
+            </div>
+          </Suspense>
         ) : activeTab.kind === "sheets" ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <SheetsWorkspace
-              key={activeTab.id}
-              tab={activeTab}
-              onUpdateWorkbook={(workbook) =>
-                updateSheetTab(activeTab.id, { workbook })
-              }
-              onUpdateTitle={(title) => updateSheetTab(activeTab.id, { title })}
-              onSave={() => void handleSaveActive()}
-              onSaveAs={(format) => void handleSaveSheetAs(format)}
-              onOpenFile={() => void handleOpenAnyFile()}
-            />
-          </div>
+          <Suspense fallback={<WorkspaceFallback />}>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <SheetsWorkspace
+                key={activeTab.id}
+                tab={activeTab}
+                onUpdateWorkbook={(workbook) =>
+                  updateSheetTab(activeTab.id, { workbook })
+                }
+                onUpdateTitle={(title) => updateSheetTab(activeTab.id, { title })}
+                onSave={() => void handleSaveActive()}
+                onSaveAs={(format) => void handleSaveSheetAs(format)}
+                onOpenFile={() => void handleOpenAnyFile()}
+              />
+            </div>
+          </Suspense>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <SlidesWorkspace
-              key={activeTab.id}
-              tab={activeTab}
-              onUpdateDeck={(deck) => updateSlideTab(activeTab.id, { deck })}
-              onUpdateTitle={(title) => updateSlideTab(activeTab.id, { title })}
-              onSave={() => void handleSaveActive()}
-              onSaveAs={(format) => void handleSaveSlideAs(format)}
-              onOpenFile={() => void handleOpenAnyFile()}
-            />
-          </div>
+          <Suspense fallback={<WorkspaceFallback />}>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <SlidesWorkspace
+                key={activeTab.id}
+                tab={activeTab}
+                onUpdateDeck={(deck) => updateSlideTab(activeTab.id, { deck })}
+                onUpdateTitle={(title) => updateSlideTab(activeTab.id, { title })}
+                onSave={() => void handleSaveActive()}
+                onSaveAs={(format) => void handleSaveSlideAs(format)}
+                onOpenFile={() => void handleOpenAnyFile()}
+              />
+            </div>
+          </Suspense>
         )}
 
         {/* Global About & Updates Modal */}
-        <AboutModal
-          open={showAboutModal}
-          onClose={() => setShowAboutModal(false)}
-        />
+        {showAboutModal ? (
+          <Suspense fallback={null}>
+            <AboutModal
+              open={showAboutModal}
+              onClose={() => setShowAboutModal(false)}
+            />
+          </Suspense>
+        ) : null}
 
         {/* Subtle Floating Toast */}
         {toastMessage ? (

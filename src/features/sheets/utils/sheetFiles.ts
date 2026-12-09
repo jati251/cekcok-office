@@ -1,5 +1,5 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
-import * as XLSX from "xlsx";
+import type * as XLSXTypes from "xlsx";
 import {
   readFileBytes,
   writeFileBytes,
@@ -120,7 +120,11 @@ export function createEmptyWorkbook(sheetName = "Sheet 1"): SpreadsheetWorkbook 
   };
 }
 
-function worksheetFromXlsx(name: string, ws: XLSX.WorkSheet): WorksheetData {
+function worksheetFromXlsx(
+  XLSX: typeof XLSXTypes,
+  name: string,
+  ws: XLSXTypes.WorkSheet
+): WorksheetData {
   const cells: Record<string, SheetCell> = {};
   let maxRow = DEFAULT_ROW_COUNT;
   let maxCol = DEFAULT_COL_COUNT;
@@ -137,7 +141,7 @@ function worksheetFromXlsx(name: string, ws: XLSX.WorkSheet): WorksheetData {
     const parsedKey = parseCellKey(key);
     if (!parsedKey) continue;
 
-    const cellObj = ws[key] as XLSX.CellObject | undefined;
+    const cellObj = ws[key] as XLSXTypes.CellObject | undefined;
     if (!cellObj) continue;
 
     let raw = "";
@@ -176,12 +180,15 @@ function worksheetFromXlsx(name: string, ws: XLSX.WorkSheet): WorksheetData {
   };
 }
 
-function workbookToXlsx(workbook: SpreadsheetWorkbook): XLSX.WorkBook {
+function workbookToXlsx(
+  XLSX: typeof XLSXTypes,
+  workbook: SpreadsheetWorkbook
+): XLSXTypes.WorkBook {
   const wb = XLSX.utils.book_new();
 
   for (const sheet of workbook.sheets) {
     const evaluated = evaluateSheet(sheet.cells);
-    const ws: XLSX.WorkSheet = {};
+    const ws: XLSXTypes.WorkSheet = {};
     let maxRow = 0;
     let maxCol = 0;
 
@@ -192,7 +199,7 @@ function workbookToXlsx(workbook: SpreadsheetWorkbook): XLSX.WorkBook {
       if (pos.col > maxCol) maxCol = pos.col;
 
       const evalVal = evaluated[key];
-      const cellObj: XLSX.CellObject = { t: "s", v: "" };
+      const cellObj: XLSXTypes.CellObject = { t: "s", v: "" };
 
       if (cell.raw.startsWith("=")) {
         cellObj.f = cell.raw.slice(1);
@@ -222,7 +229,7 @@ function workbookToXlsx(workbook: SpreadsheetWorkbook): XLSX.WorkBook {
       e: { r: maxRow, c: maxCol },
     });
 
-    const cols: XLSX.ColInfo[] = [];
+    const cols: XLSXTypes.ColInfo[] = [];
     for (let c = 0; c <= maxCol; c++) {
       const px = sheet.colWidths[c];
       cols.push(px ? { wpx: px } : { wch: 14 });
@@ -319,10 +326,10 @@ function normalizeWorkbook(candidate: unknown): SpreadsheetWorkbook {
 /**
  * Parse raw file bytes (.cksheet, .xlsx, .csv) into a Partial<SheetTab>.
  */
-export function parseSheetFileBytes(
+export async function parseSheetFileBytes(
   path: string,
   bytes: Uint8Array
-): Partial<SheetTab> {
+): Promise<Partial<SheetTab>> {
   const filename = extractFileName(path);
   const title = stripExtension(filename);
   const format = detectSheetFormat(filename);
@@ -358,12 +365,13 @@ export function parseSheetFileBytes(
   }
 
   if (format === "csv") {
+    const XLSX = await import("xlsx");
     const text = new TextDecoder("utf-8").decode(bytes);
     const wb = XLSX.read(text, { type: "string" });
     const firstName = wb.SheetNames[0] || "Sheet 1";
     const ws = wb.Sheets[firstName];
     const sheet = ws
-      ? worksheetFromXlsx(title || "Sheet 1", ws)
+      ? worksheetFromXlsx(XLSX, title || "Sheet 1", ws)
       : createEmptyWorksheet("Sheet 1");
 
     return {
@@ -381,10 +389,11 @@ export function parseSheetFileBytes(
   }
 
   // .xlsx
+  const XLSX = await import("xlsx");
   const wb = XLSX.read(bytes, { type: "array", cellFormula: true });
   const sheets: WorksheetData[] = wb.SheetNames.map((name) => {
     const ws = wb.Sheets[name];
-    return ws ? worksheetFromXlsx(name, ws) : createEmptyWorksheet(name);
+    return ws ? worksheetFromXlsx(XLSX, name, ws) : createEmptyWorksheet(name);
   });
 
   if (sheets.length === 0) {
@@ -433,7 +442,7 @@ export async function openSheetFromDisk(): Promise<Partial<SheetTab> | null> {
   const file = await pickBrowserFile(".cksheet,.xlsx,.csv,text/csv");
   if (!file) return null;
   const buffer = await file.arrayBuffer();
-  const parsed = parseSheetFileBytes(file.name, new Uint8Array(buffer));
+  const parsed = await parseSheetFileBytes(file.name, new Uint8Array(buffer));
   return {
     ...parsed,
     filePath: null,
@@ -471,8 +480,9 @@ export async function saveSheetToDisk(
     return JSON.stringify(envelope, null, 2);
   };
 
-  const buildXlsxBytes = (): Uint8Array => {
-    const wb = workbookToXlsx(tab.workbook);
+  const buildXlsxBytes = async (): Promise<Uint8Array> => {
+    const XLSX = await import("xlsx");
+    const wb = workbookToXlsx(XLSX, tab.workbook);
     const out = XLSX.write(wb, { bookType: "xlsx", type: "array" }) as ArrayBuffer;
     return new Uint8Array(out);
   };
@@ -524,7 +534,7 @@ export async function saveSheetToDisk(
     const newTitle = stripExtension(extractFileName(targetPath));
 
     if (actualFormat === "xlsx") {
-      await writeFileBytes(targetPath, buildXlsxBytes());
+      await writeFileBytes(targetPath, await buildXlsxBytes());
     } else if (actualFormat === "csv") {
       await writeFileText(targetPath, buildCsvText());
     } else {
@@ -541,7 +551,7 @@ export async function saveSheetToDisk(
   // Browser fallback: download file
   const filename = `${baseName}.${targetFormat}`;
   if (targetFormat === "xlsx") {
-    const bytes = buildXlsxBytes();
+    const bytes = await buildXlsxBytes();
     const copy = new Uint8Array(bytes.byteLength);
     copy.set(bytes);
     triggerBrowserDownload(

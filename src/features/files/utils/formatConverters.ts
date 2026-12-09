@@ -1,6 +1,4 @@
-import mammoth from "mammoth";
-import { marked } from "marked";
-import TurndownService from "turndown";
+import type TurndownServiceType from "turndown";
 import {
   DEFAULT_PAGE_SETTINGS,
   type CkDocEnvelope,
@@ -8,26 +6,32 @@ import {
   type DocumentTab,
 } from "@/types/document";
 
-const turndown = new TurndownService({
-  headingStyle: "atx",
-  codeBlockStyle: "fenced",
-  bulletListMarker: "-",
-  emDelimiter: "*",
-  strongDelimiter: "**",
-});
+let turndownInstance: TurndownServiceType | null = null;
 
-turndown.addRule("strikethrough", {
-  filter: ["del", "s"],
-  replacement: (content) => `~~${content}~~`,
-});
-
-turndown.addRule("pageBreak", {
-  filter: (node) =>
-    node.nodeType === 1 &&
-    ((node as HTMLElement).hasAttribute("data-page-break") ||
-      (node as HTMLElement).classList.contains("page-break-node")),
-  replacement: () => "\n\n---\n\n",
-});
+async function getTurndown(): Promise<TurndownServiceType> {
+  if (turndownInstance) return turndownInstance;
+  const { default: TurndownService } = await import("turndown");
+  const service = new TurndownService({
+    headingStyle: "atx",
+    codeBlockStyle: "fenced",
+    bulletListMarker: "-",
+    emDelimiter: "*",
+    strongDelimiter: "**",
+  });
+  service.addRule("strikethrough", {
+    filter: ["del", "s"],
+    replacement: (content) => `~~${content}~~`,
+  });
+  service.addRule("pageBreak", {
+    filter: (node) =>
+      node.nodeType === 1 &&
+      ((node as HTMLElement).hasAttribute("data-page-break") ||
+        (node as HTMLElement).classList.contains("page-break-node")),
+    replacement: () => "\n\n---\n\n",
+  });
+  turndownInstance = service;
+  return service;
+}
 
 export function extractFileName(filePath: string): string {
   const normalized = filePath.replace(/\\/g, "/");
@@ -99,6 +103,7 @@ export function parseCkDoc(
 }
 
 export async function importDocxBytes(bytes: Uint8Array): Promise<string> {
+  const { default: mammoth } = await import("mammoth");
   const arrayBuffer = bytes.buffer.slice(
     bytes.byteOffset,
     bytes.byteOffset + bytes.byteLength
@@ -107,13 +112,15 @@ export async function importDocxBytes(bytes: Uint8Array): Promise<string> {
   return result.value || "<p></p>";
 }
 
-export function markdownToHtml(markdown: string): string {
+export async function markdownToHtml(markdown: string): Promise<string> {
+  const { marked } = await import("marked");
   const html = marked.parse(markdown, { async: false });
   return typeof html === "string" ? html : "<p></p>";
 }
 
-export function htmlToMarkdown(html: string): string {
-  return turndown.turndown(html || "");
+export async function htmlToMarkdown(html: string): Promise<string> {
+  const service = await getTurndown();
+  return service.turndown(html || "");
 }
 
 function escapeHtml(value: string): string {

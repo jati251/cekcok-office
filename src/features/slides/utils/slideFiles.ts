@@ -1,4 +1,4 @@
-import PptxGenJS from "pptxgenjs";
+import type PptxGenJS from "pptxgenjs";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readFileBytes, writeFileBytes, writeFileText } from "@/lib/tauriFiles";
 import {
@@ -291,7 +291,8 @@ export async function openSlideFromDisk(): Promise<Partial<SlideTab> | null> {
 }
 
 export async function exportDeckToPptxBytes(tab: SlideTab): Promise<Uint8Array> {
-  const pptx = new PptxGenJS();
+  const { default: PptxGen } = await import("pptxgenjs");
+  const pptx = new PptxGen();
   pptx.layout = "LAYOUT_16x9";
   pptx.title = tab.title || "Untitled Presentation";
   pptx.author = "Cekcok Office Slides";

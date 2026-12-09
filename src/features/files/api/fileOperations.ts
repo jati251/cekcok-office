@@ -6,7 +6,6 @@ import {
   writeFileText,
 } from "@/lib/tauriFiles";
 import type { DocumentFormat, DocumentTab } from "@/types/document";
-import { exportDocumentToDocxBytes } from "@/features/files/utils/docxExport";
 import {
   detectFormatFromFilename,
   extractBodyHtml,
@@ -104,7 +103,7 @@ async function decodeDocumentFromSource(
       title,
       filePath,
       format: "md",
-      contentHtml: markdownToHtml(raw),
+      contentHtml: await markdownToHtml(raw),
       isDirty: false,
       lastSavedAt: new Date().toISOString(),
     };
@@ -191,6 +190,9 @@ async function writeDocumentToPath(
   format: DocumentFormat
 ): Promise<void> {
   if (format === "docx") {
+    const { exportDocumentToDocxBytes } = await import(
+      "@/features/files/utils/docxExport"
+    );
     const bytes = await exportDocumentToDocxBytes(tab);
     await writeFileBytes(filePath, bytes);
     return;
@@ -202,7 +204,7 @@ async function writeDocumentToPath(
   }
 
   if (format === "md") {
-    await writeFileText(filePath, htmlToMarkdown(tab.contentHtml));
+    await writeFileText(filePath, await htmlToMarkdown(tab.contentHtml));
     return;
   }
 
@@ -222,6 +224,9 @@ async function downloadDocumentInBrowser(
   const filename = `${baseName}.${format}`;
 
   if (format === "docx") {
+    const { exportDocumentToDocxBytes } = await import(
+      "@/features/files/utils/docxExport"
+    );
     const bytes = await exportDocumentToDocxBytes(tab);
     const buffer = bytes.buffer.slice(
       bytes.byteOffset,
@@ -237,7 +242,7 @@ async function downloadDocumentInBrowser(
     });
     triggerBrowserDownload(blob, filename);
   } else if (format === "md") {
-    const blob = new Blob([htmlToMarkdown(tab.contentHtml)], {
+    const blob = new Blob([await htmlToMarkdown(tab.contentHtml)], {
       type: "text/markdown;charset=utf-8",
     });
     triggerBrowserDownload(blob, filename);
