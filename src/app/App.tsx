@@ -17,11 +17,13 @@ import type { FormatPainterMarks } from "@/features/editor/types";
 import { computeDocumentStats } from "@/features/editor/utils/pageLayout";
 import {
   insertImageFromDisk,
+  isTauriRuntime,
   openAnyOfficeFile,
   openOfficeFileByPath,
   printOrExportPdf,
   saveDocument,
   saveDocumentAs,
+  type OpenedOfficeFile,
 } from "@/features/files";
 import {
   createEmptyWorkbook,
@@ -33,6 +35,20 @@ import {
 } from "@/features/slides/utils/slideFiles";
 import { UpdateBanner, useUpdaterStore } from "@/features/updater";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
+import { useOfficeStore } from "@/stores/useOfficeStore";
+import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import type {
+  DocumentFormat,
+  DocumentTemplate,
+  RecentFile,
+} from "@/types/document";
+import type {
+  OfficeRecentFile,
+  PresentationDeck,
+  SheetFileFormat,
+  SlideFileFormat,
+  SpreadsheetWorkbook,
+} from "@/types/office";
 
 const TopBar = lazy(() =>
   import("@/features/editor/components/TopBar").then((m) => ({
@@ -107,24 +123,6 @@ function WorkspaceFallback() {
     </div>
   );
 }
-import { useOfficeStore } from "@/stores/useOfficeStore";
-import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type {
-  DocumentFormat,
-  DocumentTemplate,
-  RecentFile,
-} from "@/types/document";
-import type {
-  OfficeRecentFile,
-  PresentationDeck,
-  SheetFileFormat,
-  SlideFileFormat,
-  SpreadsheetWorkbook,
-} from "@/types/office";
-
-function isTauriApp(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
 
 export function App() {
   // Unified Office Store (Dashboard + Tabs + Recent Files)
@@ -175,6 +173,7 @@ export function App() {
   const [formatPainterMarks, setFormatPainterMarks] =
     useState<FormatPainterMarks | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const activeTab = useMemo(
     () => tabs.find((t) => t.id === activeTabId) ?? null,
@@ -200,20 +199,28 @@ export function App() {
     [recentFiles]
   );
 
-  // Sync theme attribute to <html> so Radix portals inherit theme variables
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
   // Silent update check once on app startup
   useEffect(() => {
     void checkForUpdates(true);
   }, [checkForUpdates]);
 
+  // Clear pending toast timer on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
-    window.setTimeout(() => {
-      setToastMessage((prev) => (prev === message ? null : prev));
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
     }, 3200);
   }, []);
 
@@ -230,47 +237,38 @@ export function App() {
     openSlideTab({ deck: createEmptyDeck() });
   }, [openSlideTab]);
 
+  const openLoadedOfficeFile = useCallback(
+    (opened: OpenedOfficeFile) => {
+      if (opened.kind === "writer") {
+        openWriterTab({ ...opened.data, isDirty: false });
+      } else if (opened.kind === "sheets") {
+        openSheetTab({ ...opened.data, isDirty: false });
+      } else {
+        openSlideTab({ ...opened.data, isDirty: false });
+      }
+
+      if (opened.data.filePath && opened.data.title && opened.data.format) {
+        addRecentFile({
+          path: opened.data.filePath,
+          name: opened.data.title,
+          kind: opened.kind,
+          format: opened.data.format,
+        });
+      }
+    },
+    [openWriterTab, openSheetTab, openSlideTab, addRecentFile]
+  );
+
   // Unified Open File Handler
   const handleOpenAnyFile = useCallback(async () => {
     try {
       const opened = await openAnyOfficeFile();
       if (!opened) return;
-
-      if (opened.kind === "writer") {
-        openWriterTab({ ...opened.data, isDirty: false });
-        if (opened.data.filePath && opened.data.title && opened.data.format) {
-          addRecentFile({
-            path: opened.data.filePath,
-            name: opened.data.title,
-            kind: "writer",
-            format: opened.data.format,
-          });
-        }
-      } else if (opened.kind === "sheets") {
-        openSheetTab({ ...opened.data, isDirty: false });
-        if (opened.data.filePath && opened.data.title && opened.data.format) {
-          addRecentFile({
-            path: opened.data.filePath,
-            name: opened.data.title,
-            kind: "sheets",
-            format: opened.data.format,
-          });
-        }
-      } else {
-        openSlideTab({ ...opened.data, isDirty: false });
-        if (opened.data.filePath && opened.data.title && opened.data.format) {
-          addRecentFile({
-            path: opened.data.filePath,
-            name: opened.data.title,
-            kind: "slides",
-            format: opened.data.format,
-          });
-        }
-      }
+      openLoadedOfficeFile(opened);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to open file.");
     }
-  }, [openWriterTab, openSheetTab, openSlideTab, addRecentFile, showToast]);
+  }, [openLoadedOfficeFile, showToast]);
 
   const handleOpenRecentPath = useCallback(
     async (path: string) => {
@@ -284,45 +282,14 @@ export function App() {
         }
         const opened = await openOfficeFileByPath(path);
         if (!opened) return;
-
-        if (opened.kind === "writer") {
-          openWriterTab({ ...opened.data, isDirty: false });
-          if (opened.data.filePath && opened.data.title && opened.data.format) {
-            addRecentFile({
-              path: opened.data.filePath,
-              name: opened.data.title,
-              kind: "writer",
-              format: opened.data.format,
-            });
-          }
-        } else if (opened.kind === "sheets") {
-          openSheetTab({ ...opened.data, isDirty: false });
-          if (opened.data.filePath && opened.data.title && opened.data.format) {
-            addRecentFile({
-              path: opened.data.filePath,
-              name: opened.data.title,
-              kind: "sheets",
-              format: opened.data.format,
-            });
-          }
-        } else {
-          openSlideTab({ ...opened.data, isDirty: false });
-          if (opened.data.filePath && opened.data.title && opened.data.format) {
-            addRecentFile({
-              path: opened.data.filePath,
-              name: opened.data.title,
-              kind: "slides",
-              format: opened.data.format,
-            });
-          }
-        }
+        openLoadedOfficeFile(opened);
       } catch (err) {
         showToast(
           err instanceof Error ? err.message : "Could not open recent file."
         );
       }
     },
-    [setActiveTab, openWriterTab, openSheetTab, openSlideTab, addRecentFile, showToast]
+    [setActiveTab, openLoadedOfficeFile, showToast]
   );
 
   const handleOpenRecentItem = useCallback(
@@ -346,7 +313,7 @@ export function App() {
             title: res.title,
           },
         });
-        if (isTauriApp()) {
+        if (isTauriRuntime()) {
           addRecentFile({
             path: res.filePath,
             name: res.title,
@@ -365,7 +332,7 @@ export function App() {
             title: res.title,
           },
         });
-        if (isTauriApp()) {
+        if (isTauriRuntime()) {
           addRecentFile({
             path: res.filePath,
             name: res.title,
@@ -384,7 +351,7 @@ export function App() {
             title: res.title,
           },
         });
-        if (isTauriApp()) {
+        if (isTauriRuntime()) {
           addRecentFile({
             path: res.filePath,
             name: res.title,
@@ -420,7 +387,7 @@ export function App() {
             title: res.title,
           },
         });
-        if (isTauriApp()) {
+        if (isTauriRuntime()) {
           addRecentFile({
             path: res.filePath,
             name: res.title,
@@ -451,7 +418,7 @@ export function App() {
             title: res.title,
           },
         });
-        if (isTauriApp()) {
+        if (isTauriRuntime()) {
           addRecentFile({
             path: res.filePath,
             name: res.title,
@@ -482,7 +449,7 @@ export function App() {
             title: res.title,
           },
         });
-        if (isTauriApp()) {
+        if (isTauriRuntime()) {
           addRecentFile({
             path: res.filePath,
             name: res.title,
@@ -614,6 +581,11 @@ export function App() {
     exitFocus: () => {
       if (toolbarMode === "focus") setToolbarMode("ribbon");
     },
+    adjustZoom: (delta: number | "reset") => {
+      if (!activeWriterTab) return;
+      const nextZoom = delta === "reset" ? 100 : activeWriterTab.zoom + delta;
+      updateWriterTab(activeWriterTab.id, { zoom: nextZoom });
+    },
     openAbout: () => setShowAboutModal(true),
   });
 
@@ -645,6 +617,11 @@ export function App() {
     },
     exitFocus: () => {
       if (toolbarMode === "focus") setToolbarMode("ribbon");
+    },
+    adjustZoom: (delta: number | "reset") => {
+      if (!activeWriterTab) return;
+      const nextZoom = delta === "reset" ? 100 : activeWriterTab.zoom + delta;
+      updateWriterTab(activeWriterTab.id, { zoom: nextZoom });
     },
     openAbout: () => setShowAboutModal(true),
   };
@@ -698,7 +675,8 @@ export function App() {
 
   // Tauri native menu action listener
   useEffect(() => {
-    if (!isTauriApp()) return;
+    if (!isTauriRuntime()) return;
+    let cancelled = false;
     let unlisten: (() => void) | undefined;
 
     void listen<string>("native-menu-action", (event) => {
@@ -757,6 +735,15 @@ export function App() {
         case "toggle_outline":
           actionsRef.current.toggleOutline();
           break;
+        case "zoom_in":
+          actionsRef.current.adjustZoom(10);
+          break;
+        case "zoom_out":
+          actionsRef.current.adjustZoom(-10);
+          break;
+        case "zoom_reset":
+          actionsRef.current.adjustZoom("reset");
+          break;
         case "help:check-updates":
         case "check_updates":
           actionsRef.current.handleCheckUpdates();
@@ -767,10 +754,15 @@ export function App() {
           break;
       }
     }).then((fn) => {
-      unlisten = fn;
+      if (cancelled) {
+        fn();
+      } else {
+        unlisten = fn;
+      }
     });
 
     return () => {
+      cancelled = true;
       unlisten?.();
     };
   }, []);
@@ -778,7 +770,7 @@ export function App() {
   // Auto-save timer (Tauri desktop only, when active tab already has a disk path)
   useEffect(() => {
     if (
-      !isTauriApp() ||
+      !isTauriRuntime() ||
       !autoSaveEnabled ||
       activeView !== "workspace" ||
       !activeTab ||
@@ -788,12 +780,20 @@ export function App() {
       return;
     }
 
+    const snapshotUpdatedAt = activeTab.updatedAt;
+    const targetId = activeTab.id;
+
+    const isStillSameVersion = () => {
+      const current = useOfficeStore.getState().tabs.find((t) => t.id === targetId);
+      return current !== undefined && current.updatedAt === snapshotUpdatedAt;
+    };
+
     const timer = window.setTimeout(() => {
       if (activeTab.kind === "writer") {
         void saveDocument(activeTab)
           .then((res) => {
-            if (res) {
-              updateWriterTab(activeTab.id, {
+            if (res && isStillSameVersion()) {
+              updateWriterTab(targetId, {
                 markSaved: {
                   filePath: res.filePath,
                   format: res.format,
@@ -806,8 +806,8 @@ export function App() {
       } else if (activeTab.kind === "sheets") {
         void saveSheetToDisk(activeTab)
           .then((res) => {
-            if (res) {
-              updateSheetTab(activeTab.id, {
+            if (res && isStillSameVersion()) {
+              updateSheetTab(targetId, {
                 markSaved: {
                   filePath: res.filePath,
                   format: res.format,
@@ -820,8 +820,8 @@ export function App() {
       } else if (activeTab.kind === "slides") {
         void saveSlideToDisk(activeTab)
           .then((res) => {
-            if (res) {
-              updateSlideTab(activeTab.id, {
+            if (res && isStillSameVersion()) {
+              updateSlideTab(targetId, {
                 markSaved: {
                   filePath: res.filePath,
                   format: res.format,
@@ -1083,7 +1083,9 @@ export function App() {
               <SlidesWorkspace
                 key={activeTab.id}
                 tab={activeTab}
-                onUpdateDeck={(deck) => updateSlideTab(activeTab.id, { deck })}
+                onUpdateDeck={(deck, markDirty) =>
+                  updateSlideTab(activeTab.id, { deck, markDirty })
+                }
                 onUpdateTitle={(title) => updateSlideTab(activeTab.id, { title })}
                 onSave={() => void handleSaveActive()}
                 onSaveAs={(format) => void handleSaveSlideAs(format)}

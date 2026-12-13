@@ -78,7 +78,12 @@ export function parseCkDoc(
   filePath: string | null,
   fallbackTitle: string
 ): Partial<DocumentTab> {
-  const parsed = JSON.parse(rawText) as Partial<CkDocEnvelope>;
+  let parsed: Partial<CkDocEnvelope>;
+  try {
+    parsed = JSON.parse(rawText) as Partial<CkDocEnvelope>;
+  } catch {
+    throw new Error("Invalid .ckdoc file: corrupted or unreadable JSON.");
+  }
   return {
     title: parsed.title || fallbackTitle,
     filePath,

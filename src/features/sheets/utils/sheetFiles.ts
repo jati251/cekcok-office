@@ -1,6 +1,11 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type * as XLSXTypes from "xlsx";
 import {
+  extractFileName,
+  isTauriRuntime,
+  stripExtension,
+} from "@/features/files";
+import {
   readFileBytes,
   writeFileBytes,
   writeFileText,
@@ -23,25 +28,11 @@ import {
 export const DEFAULT_ROW_COUNT = 50;
 export const DEFAULT_COL_COUNT = 16;
 
-function isTauriRuntime(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
-
 function generateId(prefix: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
   }
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function extractFileName(path: string): string {
-  const parts = path.split(/[\\/]/);
-  return parts[parts.length - 1] || "Untitled";
-}
-
-function stripExtension(filename: string): string {
-  const idx = filename.lastIndexOf(".");
-  return idx > 0 ? filename.slice(0, idx) : filename;
 }
 
 function sanitizeFilename(title: string): string {
@@ -185,6 +176,7 @@ function workbookToXlsx(
   workbook: SpreadsheetWorkbook
 ): XLSXTypes.WorkBook {
   const wb = XLSX.utils.book_new();
+  const usedNames = new Set<string>();
 
   for (const sheet of workbook.sheets) {
     const evaluated = evaluateSheet(sheet.cells);
@@ -236,9 +228,16 @@ function workbookToXlsx(
     }
     ws["!cols"] = cols;
 
-    // Sheet names in Excel cannot exceed 31 chars or contain : \ / ? * [ ]
-    const safeName =
+    // Sheet names in Excel cannot exceed 31 chars, contain : \ / ? * [ ], or duplicate
+    const baseSafeName =
       sheet.name.replace(/[:\\/?*[\]]/g, " ").trim().slice(0, 31) || "Sheet";
+    let safeName = baseSafeName;
+    let suffix = 2;
+    while (usedNames.has(safeName.toLowerCase())) {
+      const tag = ` (${suffix++})`;
+      safeName = `${baseSafeName.slice(0, 31 - tag.length)}${tag}`;
+    }
+    usedNames.add(safeName.toLowerCase());
     XLSX.utils.book_append_sheet(wb, ws, safeName);
   }
 
@@ -527,7 +526,13 @@ export async function saveSheetToDisk(
       });
 
       if (!chosen) return null;
-      targetPath = chosen;
+      const chosenLower = extractFileName(chosen).toLowerCase();
+      const hasKnownExt =
+        chosenLower.endsWith(".cksheet") ||
+        chosenLower.endsWith(".xlsx") ||
+        chosenLower.endsWith(".xls") ||
+        chosenLower.endsWith(".csv");
+      targetPath = hasKnownExt ? chosen : `${chosen}.${targetFormat}`;
     }
 
     const actualFormat = detectSheetFormat(targetPath);

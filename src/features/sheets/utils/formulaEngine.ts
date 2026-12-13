@@ -389,12 +389,20 @@ function invokeFunction(name: string, args: FuncArg[]): EvalResult {
     case "MIN": {
       const nums = collectNumericValues(args);
       if (nums.length === 0) return 0;
-      return Math.min(...nums);
+      let minVal = nums[0];
+      for (let i = 1; i < nums.length; i++) {
+        if (nums[i] < minVal) minVal = nums[i];
+      }
+      return minVal;
     }
     case "MAX": {
       const nums = collectNumericValues(args);
       if (nums.length === 0) return 0;
-      return Math.max(...nums);
+      let maxVal = nums[0];
+      for (let i = 1; i < nums.length; i++) {
+        if (nums[i] > maxVal) maxVal = nums[i];
+      }
+      return maxVal;
     }
     case "COUNT": {
       return collectNumericValues(args).length;

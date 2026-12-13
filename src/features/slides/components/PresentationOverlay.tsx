@@ -87,6 +87,9 @@ export function PresentationOverlay({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", handleResize);
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+      }
     };
   }, [onExit, totalSlides]);
 

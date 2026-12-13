@@ -56,7 +56,7 @@ import { SlideCanvas, SlidePreviewStage } from "./SlideCanvas";
 
 export interface SlidesWorkspaceProps {
   tab: SlideTab;
-  onUpdateDeck: (deck: PresentationDeck) => void;
+  onUpdateDeck: (deck: PresentationDeck, markDirty?: boolean) => void;
   onUpdateTitle: (title: string) => void;
   onSave: () => void;
   onSaveAs: (format?: SlideFileFormat) => void;
@@ -172,7 +172,7 @@ export function SlidesWorkspace({
   const handleSelectSlide = (slideId: string) => {
     if (slideId === deck.activeSlideId) return;
     setSelectedElementId(null);
-    onUpdateDeck({ ...deck, activeSlideId: slideId });
+    onUpdateDeck({ ...deck, activeSlideId: slideId }, false);
   };
 
   const handleAddSlide = (layout: SlideLayoutPreset) => {

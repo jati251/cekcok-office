@@ -322,11 +322,11 @@ export async function saveDocumentAs(
     return null;
   }
 
-  const finalFormat = detectFormatFromFilename(chosenPath);
-  const finalPath = chosenPath.includes(".")
-    ? chosenPath
-    : `${chosenPath}.${targetFormat}`;
-  const effectiveFormat = chosenPath.includes(".") ? finalFormat : targetFormat;
+  const chosenFilename = extractFileName(chosenPath);
+  const hasExt = chosenFilename.includes(".");
+  const finalFormat = detectFormatFromFilename(chosenFilename);
+  const finalPath = hasExt ? chosenPath : `${chosenPath}.${targetFormat}`;
+  const effectiveFormat = hasExt ? finalFormat : targetFormat;
 
   await writeDocumentToPath(tab, finalPath, effectiveFormat);
 

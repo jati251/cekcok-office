@@ -229,8 +229,9 @@ export function EditorCanvas({
           left: event.clientX,
           top: event.clientY,
         });
-        void Promise.all(imageFiles.map(readImageFileAsDataUrl)).then(
-          (urls) => {
+        void Promise.all(imageFiles.map(readImageFileAsDataUrl))
+          .then((urls) => {
+            if (view.isDestroyed) return;
             for (const src of urls) {
               const node = view.state.schema.nodes.image?.create({ src });
               if (node) {
@@ -238,8 +239,8 @@ export function EditorCanvas({
                 view.dispatch(view.state.tr.insert(pos, node));
               }
             }
-          }
-        );
+          })
+          .catch(() => {});
         return true;
       },
       handlePaste: (view, event) => {
@@ -254,16 +255,17 @@ export function EditorCanvas({
         }
         if (imageFiles.length === 0) return false;
         event.preventDefault();
-        void Promise.all(imageFiles.map(readImageFileAsDataUrl)).then(
-          (urls) => {
+        void Promise.all(imageFiles.map(readImageFileAsDataUrl))
+          .then((urls) => {
+            if (view.isDestroyed) return;
             for (const src of urls) {
               const node = view.state.schema.nodes.image?.create({ src });
               if (node) {
                 view.dispatch(view.state.tr.replaceSelectionWith(node));
               }
             }
-          }
-        );
+          })
+          .catch(() => {});
         return true;
       },
     },

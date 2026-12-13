@@ -163,6 +163,7 @@ export interface WriterTabPatch {
   zoom?: number;
   comments?: DocumentComment[];
   snapshots?: DocumentSnapshot[];
+  markDirty?: boolean;
   markSaved?: {
     filePath: string;
     format: DocumentFormat;
@@ -173,6 +174,7 @@ export interface WriterTabPatch {
 export interface SheetTabPatch {
   workbook?: SpreadsheetWorkbook;
   title?: string;
+  markDirty?: boolean;
   markSaved?: {
     filePath: string;
     format: SheetFileFormat;
@@ -183,6 +185,7 @@ export interface SheetTabPatch {
 export interface SlideTabPatch {
   deck?: PresentationDeck;
   title?: string;
+  markDirty?: boolean;
   markSaved?: {
     filePath: string;
     format: SlideFileFormat;
@@ -346,7 +349,7 @@ export const useOfficeStore = create<OfficeState>()(
               next.snapshots = patch.snapshots;
               mutated = true;
             }
-            if (mutated) {
+            if (mutated && patch.markDirty !== false) {
               next.isDirty = true;
               next.updatedAt = now;
             }
@@ -383,7 +386,7 @@ export const useOfficeStore = create<OfficeState>()(
               next.title = patch.title.trim() || "Untitled Spreadsheet";
               mutated = true;
             }
-            if (mutated) {
+            if (mutated && patch.markDirty !== false) {
               next.isDirty = true;
               next.updatedAt = now;
             }
@@ -420,7 +423,7 @@ export const useOfficeStore = create<OfficeState>()(
               next.title = patch.title.trim() || "Untitled Presentation";
               mutated = true;
             }
-            if (mutated) {
+            if (mutated && patch.markDirty !== false) {
               next.isDirty = true;
               next.updatedAt = now;
             }
